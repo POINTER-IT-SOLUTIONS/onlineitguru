@@ -1,0 +1,641 @@
+OnlineITGuru SEO Integration Guide for UI Team
+
+Base API URL:
+http://localhost:3000/api/v1
+
+Goal:
+This guide explains how SEO should work in the new Next.js frontend and how the admin portal should manage SEO for dynamic pages like courses, blogs, tutorials, interview questions, and static pages.
+
+==================================================
+1. BIG PICTURE
+==================================================
+
+Old system behavior:
+- SEO was stored in DB
+- SEO was not hardcoded in frontend
+- Different pages had their own title, description, keywords, canonical, robots, and JSON-LD
+
+New system behavior we should follow:
+- Node.js backend remains the source of truth for SEO data
+- Next.js frontend fetches SEO from backend for each route
+- Next.js applies that SEO in generateMetadata()
+- Admin portal edits SEO in DB through admin SEO APIs
+
+This means:
+- frontend should NOT hardcode SEO for dynamic pages
+- frontend should fetch SEO dynamically per route
+- admin panel should save SEO page records for each course/blog/page route
+
+==================================================
+2. PUBLIC SEO API FOR FRONTEND
+==================================================
+
+Use this API in Next.js:
+
+GET /api/v1/public/seo?path=/blog/what-is-generative-ai
+
+Also supported:
+
+GET /api/v1/public/seo?path=https://onlineitguru.com/blog/what-is-generative-ai
+GET /api/v1/public/seo?object=App\\Post&objectId=4230697f-0f18-4fff-bf8e-eaebd948ae45
+
+Recommended usage:
+- frontend should mainly use `path`
+- backend will resolve SEO using path/canonical/object mapping
+
+Example response:
+
+{
+  "success": true,
+  "data": {
+    "page": {
+      "id": 817,
+      "path": "https://onlineitguru.com/blog/what-is-generative-ai",
+      "object": "App\\Post",
+      "objectId": "4230697f-0f18-4fff-bf8e-eaebd948ae45",
+      "title": "What is Generative AI?",
+      "description": "Generative AI is a type of AI...",
+      "canonicalUrl": "https://onlineitguru.com/blog/what-is-generative-ai",
+      "robotIndex": "index",
+      "robotFollow": "follow",
+      "changeFrequency": "monthly",
+      "priority": 0.5,
+      "schema": null,
+      "focusKeyword": "Generative AI",
+      "tagsHtml": "<meta ... />"
+    },
+    "metaTags": [
+      {
+        "id": 497,
+        "seoMetaTagId": 1,
+        "name": "keywords",
+        "content": "Generative AI tool, GenAI..."
+      }
+    ],
+    "settings": {
+      "site_title": "Online IT Guru",
+      "robot_index": "index",
+      "robot_follow": "follow",
+      "twitter_username": "https://x.com/onlineitguru"
+    },
+    "metadata": {
+      "title": "What is Generative AI?",
+      "description": "Generative AI is a type of AI...",
+      "keywords": "Generative AI tool, GenAI...",
+      "canonicalUrl": "https://onlineitguru.com/blog/what-is-generative-ai",
+      "robots": {
+        "index": true,
+        "follow": true,
+        "raw": "index,follow"
+      },
+      "alternates": {
+        "canonical": "https://onlineitguru.com/blog/what-is-generative-ai"
+      },
+      "twitter": {
+        "title": "Online Courses | Online IT Certification Training | OnlineITGuru",
+        "description": "Best online course provider in the world...",
+        "site": "@onlineitguru",
+        "creator": "@onlineitguru"
+      },
+      "verification": {
+        "google": "aUqQ3..."
+      },
+      "openGraph": {
+        "title": "What is Generative AI?",
+        "description": "Generative AI is a type of AI...",
+        "url": "https://onlineitguru.com/blog/what-is-generative-ai",
+        "type": null,
+        "images": []
+      },
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "Course"
+        }
+      ],
+      "otherMeta": {
+        "keywords": "Generative AI tool, GenAI..."
+      }
+    }
+  }
+}
+
+Important:
+- frontend should mainly use `data.metadata`
+- `data.page` and `data.metaTags` are useful for debugging/admin preview
+
+==================================================
+3. HOW NEXT.JS SHOULD USE SEO
+==================================================
+
+Use `generateMetadata()` for every route that needs SEO.
+
+Example helper:
+
+async function getSeoByPath(path) {
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/public/seo?path=${encodeURIComponent(path)}`,
+    {
+      next: { revalidate: 60 }
+    }
+  );
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const payload = await response.json();
+  return payload?.data || null;
+}
+
+Example for blog dynamic route:
+
+export async function generateMetadata({ params }) {
+  const path = `/blog/${params.slug}`;
+  const seo = await getSeoByPath(path);
+
+  if (!seo?.metadata) {
+    return {};
+  }
+
+  return {
+    title: seo.metadata.title,
+    description: seo.metadata.description,
+    keywords: seo.metadata.keywords,
+    alternates: seo.metadata.alternates,
+    robots: seo.metadata.robots,
+    twitter: seo.metadata.twitter,
+    openGraph: seo.metadata.openGraph,
+    verification: seo.metadata.verification
+  };
+}
+
+For JSON-LD:
+- generateMetadata() cannot render script tags
+- render JSON-LD in the page/layout component itself
+
+Example:
+
+const seo = await getSeoByPath(`/blog/${params.slug}`);
+const jsonLdItems = seo?.metadata?.jsonLd || [];
+
+return (
+  <>
+    {jsonLdItems.map((item, index) => (
+      <script
+        key={index}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(item) }}
+      />
+    ))}
+    <BlogPageContent />
+  </>
+);
+
+==================================================
+4. DYNAMIC ROUTE MAPPING
+==================================================
+
+Frontend should call SEO API using final route path.
+
+Recommended route mapping:
+
+Home page:
+- path = /
+
+Course detail page:
+- path = /course/<slug>
+OR
+- path = /courses/<slug>
+
+Important:
+- use the exact route pattern the Next.js app is really using
+- DB SEO path must match the live frontend route
+
+Master course detail page:
+- path = /master-course/<slug>
+OR current frontend route
+
+Blog detail page:
+- path = /blog/<slug>
+
+Tutorial detail page:
+- path = /tutorial/<slug>
+OR /tutorials/<slug>
+
+Interview questions detail page:
+- path = /interview-questions/<slug>
+
+Static page:
+- path = /about-us
+- path = /contact-us
+- path = /privacy-policy
+
+Category page if needed:
+- path = /category/<slug>
+
+If frontend route changes:
+- admin SEO page `path` must also follow the same route
+
+==================================================
+5. WHAT FRONTEND SHOULD DO FOR EACH USE CASE
+==================================================
+
+A. Home page
+- call SEO API with path = /
+- apply metadata in root/home page
+
+B. Blog details
+- first fetch blog content using:
+  GET /api/v1/public/blogs or blog detail route
+- then call SEO API with:
+  /blog/<slug>
+- use SEO metadata in generateMetadata
+
+C. Course details
+- fetch course using:
+  GET /api/v1/public/courses/:slug
+- call SEO API with actual frontend course path
+- use SEO metadata in generateMetadata
+
+D. Tutorials
+- fetch tutorial content
+- call SEO API using tutorial path
+
+E. Interview questions
+- fetch interview question content
+- call SEO API using interview path
+
+F. Static pages
+- fetch page content using:
+  GET /api/v1/public/pages/:slug
+- call SEO API using page route path
+
+==================================================
+6. FALLBACK STRATEGY IN FRONTEND
+==================================================
+
+If SEO API returns 404 or empty:
+- frontend should generate a safe fallback
+
+Fallback recommendation:
+- title = content title or site title
+- description = content summary / excerpt / trimmed content
+- canonical = current page URL
+- robots = index,follow for public content pages unless intentionally hidden
+
+Simple fallback examples:
+
+Blog fallback:
+- title = blog.title
+- description = first 150-160 chars from blog.content stripped of HTML
+
+Course fallback:
+- title = course.title
+- description = course.description
+
+Static page fallback:
+- title = page.title
+- description = first 150-160 chars from page.content stripped of HTML
+
+This is backup only.
+Main source should still be SEO API.
+
+==================================================
+7. ADMIN SEO APIS
+==================================================
+
+Admin token required for all these APIs.
+
+SEO Pages:
+GET    /api/v1/admin/seo/pages?page=1&limit=10&search=generative
+GET    /api/v1/admin/seo/pages/:id
+POST   /api/v1/admin/seo/pages
+PATCH  /api/v1/admin/seo/pages/:id
+DELETE /api/v1/admin/seo/pages/:id
+
+SEO Settings:
+GET    /api/v1/admin/seo/settings?page=1&limit=20&search=twitter
+GET    /api/v1/admin/seo/settings/:id
+POST   /api/v1/admin/seo/settings
+PATCH  /api/v1/admin/seo/settings/:id
+DELETE /api/v1/admin/seo/settings/:id
+
+SEO Meta Tags:
+GET    /api/v1/admin/seo/meta-tags?page=1&limit=20&search=twitter
+GET    /api/v1/admin/seo/meta-tags/:id
+POST   /api/v1/admin/seo/meta-tags
+PATCH  /api/v1/admin/seo/meta-tags/:id
+DELETE /api/v1/admin/seo/meta-tags/:id
+
+==================================================
+8. HOW ADMIN PORTAL SHOULD HANDLE SEO
+==================================================
+
+The admin portal should manage SEO page-by-page.
+
+Admin flow for a content page:
+
+1. User creates or edits course/blog/tutorial/page
+2. Admin portal knows the final frontend route path
+3. Admin portal saves SEO page for that route in `seo_pages`
+4. Admin portal saves page-specific meta tags in `seo_page_meta_tags`
+5. Frontend later reads SEO from public SEO API using that route path
+
+That means:
+- every important public route should have one SEO page record
+
+==================================================
+9. HOW TO CREATE SEO FOR A COURSE
+==================================================
+
+Example public route:
+- /course/data-science-training
+
+Admin should create SEO page like:
+
+POST /api/v1/admin/seo/pages
+
+{
+  "path": "https://onlineitguru.com/course/data-science-training",
+  "object": "App\\Course",
+  "objectId": "course-uuid",
+  "robotIndex": "index",
+  "robotFollow": "follow",
+  "canonicalUrl": "https://onlineitguru.com/course/data-science-training",
+  "title": "Data Science Training | Online IT Guru",
+  "description": "Join Data Science training with real-time projects and expert mentors.",
+  "changeFrequency": "weekly",
+  "priority": 0.8,
+  "focusKeyword": "Data Science Training",
+  "metaTags": [
+    {
+      "seoMetaTagId": 1,
+      "content": "data science training, data science course, online data science training"
+    }
+  ]
+}
+
+==================================================
+10. HOW TO CREATE SEO FOR A BLOG
+==================================================
+
+Example public route:
+- /blog/what-is-generative-ai
+
+POST /api/v1/admin/seo/pages
+
+{
+  "path": "https://onlineitguru.com/blog/what-is-generative-ai",
+  "object": "App\\Post",
+  "objectId": "4230697f-0f18-4fff-bf8e-eaebd948ae45",
+  "robotIndex": "index",
+  "robotFollow": "follow",
+  "canonicalUrl": "https://onlineitguru.com/blog/what-is-generative-ai",
+  "title": "What is Generative AI? | Online IT Guru",
+  "description": "Generative AI is a type of AI that uses multiple patterns to create new content.",
+  "changeFrequency": "monthly",
+  "priority": 0.5,
+  "focusKeyword": "Generative AI",
+  "metaTags": [
+    {
+      "seoMetaTagId": 1,
+      "content": "Generative AI, GenAI, Generative AI Course"
+    }
+  ]
+}
+
+==================================================
+11. HOW TO EDIT SEO FOR AN EXISTING PAGE
+==================================================
+
+1. Search SEO page:
+
+GET /api/v1/admin/seo/pages?search=generative
+
+2. Open details:
+
+GET /api/v1/admin/seo/pages/817
+
+3. Update:
+
+PATCH /api/v1/admin/seo/pages/817
+
+{
+  "title": "What is Generative AI? Updated",
+  "description": "Updated SEO description",
+  "canonicalUrl": "https://onlineitguru.com/blog/what-is-generative-ai",
+  "metaTags": [
+    {
+      "seoMetaTagId": 1,
+      "content": "Generative AI, GenAI, AI course"
+    }
+  ],
+  "linkTags": [],
+  "images": []
+}
+
+Important:
+- for page updates, send the full latest `metaTags`, `linkTags`, and `images`
+- backend replaces those child records for consistency
+
+==================================================
+12. HOW ADMIN FORM SHOULD BE BUILT
+==================================================
+
+The admin SEO page form should have:
+
+Main fields:
+- Path
+- Object
+- Object ID
+- Robot Index
+- Robot Follow
+- Canonical URL
+- SEO Title
+- SEO Description
+- Change Frequency
+- Priority
+- Focus Keyword
+- Schema (JSON-LD text area)
+- Raw Tags HTML (optional advanced field)
+
+Dynamic meta fields:
+- load SEO meta tag definitions from:
+  GET /api/v1/admin/seo/meta-tags
+- build inputs using:
+  - inputType
+  - inputLabel
+  - inputPlaceholder
+  - inputInfo
+  - visibility
+
+This is important because:
+- admin should not hardcode "keywords", "twitter:title", etc
+- definitions already exist in DB
+
+For example:
+- `keywords` => page-level input
+- `twitter:title` => global or page-level depending on visibility
+
+==================================================
+13. HOW TO HELP NON-SEO USERS IN ADMIN PANEL
+==================================================
+
+Since admin users have zero SEO knowledge, UI should guide them.
+
+Recommended UX:
+
+Basic mode fields:
+- SEO Title
+- SEO Description
+- Focus Keyword
+- Keywords
+- Canonical URL
+- Index/Noindex
+- Follow/Nofollow
+
+Advanced mode fields:
+- JSON-LD Schema
+- Raw Tags HTML
+- Custom link tags
+- Custom images
+
+Helpful defaults:
+- Title = content title + site title
+- Description = excerpt from content
+- Canonical = final route URL
+- Robot Index = index
+- Robot Follow = follow
+- Priority = 0.5
+- Change Frequency = monthly
+
+Validation / hints:
+- Title: keep around 50-60 chars
+- Description: keep around 150-160 chars
+- Keywords: comma separated
+- Canonical: full public URL
+- Schema: valid JSON
+
+==================================================
+14. DYNAMIC PAGES CHECKLIST
+==================================================
+
+For every dynamic route, make sure all 3 exist:
+
+1. Public content API
+- example: GET /api/v1/public/courses/:slug
+
+2. SEO DB record in seo_pages
+- path must match final public route
+
+3. Next.js generateMetadata fetch
+- uses /api/v1/public/seo?path=<route>
+
+If one of these 3 is missing:
+- SEO will be incomplete
+
+==================================================
+15. RECOMMENDED NEXT.JS INTEGRATION PLAN
+==================================================
+
+Step 1:
+- create one helper function `getSeoByPath(path)`
+
+Step 2:
+- use it in:
+  - home page
+  - blog detail page
+  - course detail page
+  - tutorial detail page
+  - interview question detail page
+  - static page detail page
+
+Step 3:
+- create one reusable function that maps backend `metadata` to Next.js metadata object
+
+Step 4:
+- render JSON-LD from `metadata.jsonLd`
+
+Step 5:
+- if SEO API misses a page, use content fallback values
+
+==================================================
+16. RECOMMENDED ADMIN INTEGRATION PLAN
+==================================================
+
+Step 1:
+- add SEO tab in admin course/blog/tutorial/page edit screens
+
+Step 2:
+- fetch SEO page by path or object/objectId
+
+Step 3:
+- if SEO exists, prefill form
+- if SEO does not exist, show empty form with smart defaults
+
+Step 4:
+- load meta tag definitions from:
+  GET /api/v1/admin/seo/meta-tags
+
+Step 5:
+- on save:
+  - if SEO page exists => PATCH
+  - else => POST
+
+==================================================
+17. COMMON MISTAKES TO AVOID
+==================================================
+
+1. Do not hardcode SEO separately in frontend for dynamic pages
+2. Do not use wrong route path in SEO page record
+3. Do not forget canonical URL
+4. Do not forget JSON-LD rendering if metadata.jsonLd is returned
+5. Do not assume all SEO fields are in content APIs; SEO comes from SEO APIs
+6. Do not store only slug in SEO path if frontend route is full nested path
+
+==================================================
+18. QUICK API SUMMARY
+==================================================
+
+Public SEO:
+GET /api/v1/public/seo?path=/blog/what-is-generative-ai
+GET /api/v1/public/seo?object=App\\Post&objectId=4230697f-0f18-4fff-bf8e-eaebd948ae45
+
+Admin SEO Pages:
+GET    /api/v1/admin/seo/pages
+GET    /api/v1/admin/seo/pages/:id
+POST   /api/v1/admin/seo/pages
+PATCH  /api/v1/admin/seo/pages/:id
+DELETE /api/v1/admin/seo/pages/:id
+
+Admin SEO Settings:
+GET    /api/v1/admin/seo/settings
+GET    /api/v1/admin/seo/settings/:id
+POST   /api/v1/admin/seo/settings
+PATCH  /api/v1/admin/seo/settings/:id
+DELETE /api/v1/admin/seo/settings/:id
+
+Admin SEO Meta Tags:
+GET    /api/v1/admin/seo/meta-tags
+GET    /api/v1/admin/seo/meta-tags/:id
+POST   /api/v1/admin/seo/meta-tags
+PATCH  /api/v1/admin/seo/meta-tags/:id
+DELETE /api/v1/admin/seo/meta-tags/:id
+
+==================================================
+19. FINAL RECOMMENDATION
+==================================================
+
+Best architecture:
+- backend owns SEO data
+- frontend renders SEO dynamically from backend
+- admin manages SEO page-by-page through admin SEO APIs
+
+This is the cleanest migration path from the old site and supports:
+- dynamic courses
+- dynamic blogs
+- dynamic tutorials
+- dynamic interview questions
+- static pages
+- future category pages and landing pages

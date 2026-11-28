@@ -1,0 +1,203 @@
+Course Offers API Handoff
+=========================
+
+Status
+------
+Public course details already include offers in:
+
+GET /api/v1/public/courses/:slug
+
+Standalone public offer APIs are also available now:
+
+GET /api/v1/public/course-offers
+GET /api/v1/public/course-offers/:id
+
+Admin CRUD has been added separately.
+
+
+Public Course Offers
+--------------------
+No authentication required.
+
+List active public offers:
+
+GET /api/v1/public/course-offers
+
+Query params:
+- search: optional, searches message/course title/course slug
+- courseId: optional, filters offers for one course
+- page: default 1
+- limit: default 10, max 100
+
+Examples:
+
+GET /api/v1/public/course-offers?page=1&limit=10
+GET /api/v1/public/course-offers?courseId=course-id
+GET /api/v1/public/course-offers?search=limited
+
+Response:
+
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "offer-id",
+        "courseId": "course-id",
+        "courseTitle": "Python Online Course",
+        "courseSlug": "python-online-course",
+        "fromDate": "2026-06-18T00:00:00.000Z",
+        "toDate": "2026-06-30T00:00:00.000Z",
+        "price": "15",
+        "livePrice": "12",
+        "message": "Limited Period Offer - Upto 80% OFF",
+        "createdAt": "2026-06-17T00:00:00.000Z",
+        "updatedAt": "2026-06-17T00:00:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+
+Get one active public offer:
+
+GET /api/v1/public/course-offers/:id
+
+Example:
+
+GET /api/v1/public/course-offers/offer-id
+
+Note:
+Public offer APIs return only offers where today's date is between fromDate and toDate.
+
+
+Admin Auth
+----------
+All admin course offer APIs require:
+
+Authorization: Bearer <admin-token>
+
+
+List Course Offers
+------------------
+GET /api/v1/admin/course-offers
+
+Query params:
+- search: optional, searches message/course title/course slug
+- courseId: optional, filters offers for one course
+- page: default 1
+- limit: default 10, max 100
+
+Example:
+
+GET /api/v1/admin/course-offers?page=1&limit=10&search=limited
+GET /api/v1/admin/course-offers?courseId=course-id
+
+Response:
+
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "offer-id",
+        "courseId": "course-id",
+        "courseTitle": "Python Online Course",
+        "courseSlug": "python-online-course",
+        "fromDate": "2026-06-18T00:00:00.000Z",
+        "toDate": "2026-06-19T00:00:00.000Z",
+        "price": "15",
+        "livePrice": "12",
+        "message": "Limited Period Offer - Upto 80% OFF",
+        "createdAt": "2026-06-17T...",
+        "updatedAt": "2026-06-17T..."
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+
+
+Get Course Offer By ID
+----------------------
+GET /api/v1/admin/course-offers/:id
+
+
+Create Course Offer
+-------------------
+POST /api/v1/admin/course-offers
+
+Request:
+
+{
+  "courseId": "course-id",
+  "fromDate": "2026-06-18",
+  "toDate": "2026-06-19",
+  "price": 15,
+  "livePrice": 12,
+  "message": "Limited Period Offer - Upto 80% OFF"
+}
+
+Required:
+- courseId
+- fromDate
+- toDate
+- price
+- livePrice
+
+Optional:
+- message
+
+
+Update Course Offer
+-------------------
+PATCH /api/v1/admin/course-offers/:id
+
+Request:
+
+{
+  "price": 20,
+  "livePrice": 15,
+  "message": "Updated offer message"
+}
+
+All fields are optional, but at least one field is required.
+
+
+Delete Course Offer
+-------------------
+DELETE /api/v1/admin/course-offers/:id
+
+Behavior:
+Soft deletes the offer.
+
+
+Public Course Detail Offers
+---------------------------
+GET /api/v1/public/courses/:slug
+
+The response contains:
+
+{
+  "offers": [
+    {
+      "id": "offer-id",
+      "course_id": "course-id",
+      "from_date": "2026-06-18",
+      "to_date": "2026-06-19",
+      "price": "15",
+      "live_price": "12",
+      "message": "Limited Period Offer - Upto 80% OFF"
+    }
+  ]
+}

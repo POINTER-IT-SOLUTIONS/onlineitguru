@@ -1,0 +1,175 @@
+Enquiry API Handoff
+===================
+
+Base path:
+/api/v1
+
+
+Public Enquiry Submit API
+-------------------------
+
+POST /api/v1/public/enquiries
+
+Authentication:
+Not required
+
+Mail recipient:
+Configured by ENQUIRY_TO_EMAIL in .env
+
+Body:
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "country": "India",
+  "countryCode": "+91",
+  "phone": "9876543210",
+  "companyName": "ABC Pvt Ltd",
+  "course": "AWS Online Training",
+  "selfPaced": false,
+  "livePrice": 12000,
+  "message": "I want to join the next batch",
+  "source": "free_trial_modal"
+}
+
+Required fields:
+- name
+- email
+- phone
+
+Optional fields:
+- country
+- countryCode
+- companyName
+- course
+- selfPaced
+- livePrice
+- message
+- source, defaults to free_trial_modal
+
+Notes:
+- selfPaced accepts boolean true/false. String values "true", "false", "1", and "0" are also accepted.
+- livePrice should be a positive number or zero.
+- Submission is stored in the leads table.
+- Email sent to admin includes course, self paced, and live price.
+
+Success response:
+{
+  "success": true,
+  "data": {
+    "id": "lead-id",
+    "sentTo": "configured-email@example.com"
+  }
+}
+
+
+Admin Enquiry APIs
+------------------
+
+Authentication:
+Required
+
+Header:
+Authorization: Bearer <admin_token>
+
+
+1. List enquiries
+
+GET /api/v1/admin/enquiries
+
+Query params:
+- search: optional string, searches name/email/phone/company/course/message
+- page: optional number, default 1
+- limit: optional number, default 10, max 100
+
+Example:
+GET /api/v1/admin/enquiries?page=1&limit=10
+
+Success response:
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "lead-id",
+        "name": "John Doe",
+        "email": "john@example.com",
+        "phone": "+91 9876543210",
+        "companyName": "ABC Pvt Ltd",
+        "course": "AWS Online Training",
+        "selfPaced": false,
+        "livePrice": 12000,
+        "message": "I want to join the next batch",
+        "country": "India",
+        "countryCode": "+91",
+        "source": "free_trial_modal",
+        "customValues": {
+          "message": "I want to join the next batch",
+          "country": "India",
+          "countryCode": "+91",
+          "course": "AWS Online Training",
+          "selfPaced": false,
+          "livePrice": 12000,
+          "source": "free_trial_modal"
+        },
+        "createdAt": "2026-07-01T00:00:00.000Z",
+        "updatedAt": "2026-07-01T00:00:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+
+
+2. Get enquiry by ID
+
+GET /api/v1/admin/enquiries/:id
+
+Example:
+GET /api/v1/admin/enquiries/lead-id
+
+Success response:
+{
+  "success": true,
+  "data": {
+    "id": "lead-id",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "phone": "+91 9876543210",
+    "companyName": "ABC Pvt Ltd",
+    "course": "AWS Online Training",
+    "selfPaced": false,
+    "livePrice": 12000,
+    "message": "I want to join the next batch",
+    "country": "India",
+    "countryCode": "+91",
+    "source": "free_trial_modal",
+    "customValues": {
+      "message": "I want to join the next batch",
+      "country": "India",
+      "countryCode": "+91",
+      "course": "AWS Online Training",
+      "selfPaced": false,
+      "livePrice": 12000,
+      "source": "free_trial_modal"
+    },
+    "createdAt": "2026-07-01T00:00:00.000Z",
+    "updatedAt": "2026-07-01T00:00:00.000Z"
+  }
+}
+
+
+Database Migration
+------------------
+
+Run this once before using the new public enquiry fields:
+
+node scripts/apply-enquiry-fields.js
+
+Or run SQL manually:
+
+database/enquiry_fields.sql

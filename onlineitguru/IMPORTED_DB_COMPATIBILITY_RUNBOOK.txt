@@ -1,0 +1,102 @@
+Imported DB Compatibility Runbook
+=================================
+
+Purpose
+-------
+Use this when you import the old/start-of-project database and want it to work directly with the current Node API code.
+
+This does not copy data from another DB.
+It updates the imported DB schema by adding the tables/columns introduced during this project.
+
+
+What It Adds / Fixes
+--------------------
+- Payment integration tables:
+  - payments
+  - course_enrollments
+- Pending payment admin table if missing:
+  - pending_payments
+- LinkedIn review/token tables:
+  - linkedin_reviews
+  - linkedin_oauth_tokens
+- SEO admin/public tables:
+  - seo_pages
+  - seo_meta_tags
+  - seo_page_meta_tags
+  - seo_link_tags
+  - seo_page_images
+  - seo_settings
+- User social login columns:
+  - users.social_id
+  - users.social_type
+  - users.linkedin_url
+  - users.avatar, if missing
+  - users.email_verified_at, if missing
+- Course offer compatibility:
+  - course_offers.course_id nullable
+  - course_offers.price nullable/string compatible
+  - course_offers.live_price nullable/string compatible
+- Course review compatibility:
+  - course_reviews.status
+  - course_reviews.user_name
+  - course_reviews.rating
+  - course_reviews.review
+- Blog compatibility:
+  - posts.feature_image
+  - posts.keywords
+  - posts.posted_at
+
+
+Before Running
+--------------
+1. Take a DB backup.
+2. Point .env MYSQL_* values to the imported DB:
+
+MYSQL_HOST=
+MYSQL_PORT=3306
+MYSQL_USER=
+MYSQL_PASSWORD=
+MYSQL_DATABASE=
+
+3. Keep the rest of app .env values as usual.
+
+
+Run Compatibility Migration
+---------------------------
+From project root:
+
+node scripts/apply-db-compatibility.js
+
+
+Expected Output
+---------------
+At the end, you should see:
+
+{
+  "missingTables": [],
+  "missingColumns": [],
+  "ok": true
+}
+
+
+After Running
+-------------
+Start/restart backend:
+
+npm start
+
+Then test:
+
+GET /api/v1/public/courses?page=1&limit=12
+GET /api/v1/public/blogs?page=1&limit=12
+GET /api/v1/public/seo?path=/
+GET /api/v1/public/linkedin-reviews
+
+
+Notes
+-----
+- The script is idempotent. It can be run more than once.
+- It adds missing tables/columns and seeds minimal SEO settings/meta tags.
+- It does not delete existing data.
+- It does not import data from another database.
+

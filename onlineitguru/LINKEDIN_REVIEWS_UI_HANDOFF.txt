@@ -1,0 +1,323 @@
+LinkedIn Reviews API Handoff
+============================
+
+Purpose
+-------
+Use these APIs to showcase LinkedIn testimonials/recommendations on the public website.
+
+Important LinkedIn Note
+-----------------------
+LinkedIn does not provide a simple public "reviews" API for every app by default.
+The automatic integration uses approved LinkedIn API access to sync allowed LinkedIn organization content into our showcase table.
+The public UI reads from our backend endpoint, not directly from LinkedIn.
+
+
+Environment Keys
+----------------
+Paste LinkedIn app values into .env:
+
+LINKEDIN_CLIENT_ID=
+LINKEDIN_CLIENT_SECRET=
+LINKEDIN_REDIRECT_URI=https://v1.onlineitguru.com/api/v1/admin/linkedin-reviews/oauth/callback
+LINKEDIN_ACCESS_TOKEN=
+LINKEDIN_ORGANIZATION_URN=
+LINKEDIN_SCOPES=openid profile email
+LINKEDIN_API_VERSION=202506
+
+LINKEDIN_ACCESS_TOKEN can be left empty if OAuth is used.
+The backend OAuth callback stores generated access tokens in the database table linkedin_oauth_tokens.
+
+Scope note:
+- If LinkedIn says "The requested permission scope is not valid", the app does not have one of the requested scopes enabled.
+- Start with: LINKEDIN_SCOPES=openid profile email
+- For organization post sync, LinkedIn must approve/enable organization social permissions for the app. Then use:
+  LINKEDIN_SCOPES=openid profile email r_organization_social
+
+
+Database Migration
+------------------
+Run this on Ubuntu/server from project root:
+
+mysql -u YOUR_DB_USER -p YOUR_DB_NAME < database/linkedin_reviews.sql
+
+Example:
+
+mysql -u root -p itguru < database/linkedin_reviews.sql
+
+
+Public APIs For UI
+------------------
+
+List LinkedIn Reviews
+---------------------
+GET /api/v1/public/linkedin-reviews
+Auth: Public
+
+Query params:
+- page: number, default 1
+- limit: number, default 12, max 100
+- featured: boolean, optional
+
+Examples:
+
+GET /api/v1/public/linkedin-reviews
+GET /api/v1/public/linkedin-reviews?featured=true&limit=6
+GET /api/v1/public/linkedin-reviews?page=2&limit=12
+
+Success response:
+
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "review-id",
+        "reviewerName": "Rahul Sharma",
+        "reviewerHeadline": "Data Engineer at Example Corp",
+        "reviewerProfileUrl": "https://www.linkedin.com/in/rahul-sharma",
+        "reviewerAvatarUrl": "https://...",
+        "reviewText": "OnlineITGuru helped me improve my cloud skills...",
+        "rating": 5,
+        "reviewUrl": "https://www.linkedin.com/...",
+        "postedAt": "2026-06-11T...",
+        "source": "linkedin",
+        "status": "active",
+        "isFeatured": true,
+        "position": 1,
+        "createdAt": "2026-06-11T...",
+        "updatedAt": "2026-06-11T..."
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 12,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+
+
+Get LinkedIn Review By ID
+-------------------------
+GET /api/v1/public/linkedin-reviews/:id
+Auth: Public
+
+Example:
+GET /api/v1/public/linkedin-reviews/31df113c-efd4-497a-a506-048ef3f15a1e
+
+
+Automatic LinkedIn Sync APIs
+----------------------------
+
+These endpoints are for admin/setup, not the public website.
+
+
+Get LinkedIn OAuth URL
+----------------------
+GET /api/v1/admin/linkedin-reviews/oauth/url
+Auth: Admin bearer token
+
+Response:
+
+{
+  "success": true,
+  "data": {
+    "authorizationUrl": "https://www.linkedin.com/oauth/v2/authorization?..."
+  }
+}
+
+Admin action:
+Open authorizationUrl in browser and approve the LinkedIn app.
+
+
+LinkedIn OAuth Callback
+-----------------------
+GET /api/v1/admin/linkedin-reviews/oauth/callback
+Auth: Public callback from LinkedIn
+
+This must be added exactly in LinkedIn Developer Portal as an allowed redirect URL:
+
+https://v1.onlineitguru.com/api/v1/admin/linkedin-reviews/oauth/callback
+
+Backend behavior:
+- Receives LinkedIn code.
+- Exchanges code for access token.
+- Stores access token in linkedin_oauth_tokens table.
+- Does not write token to .env.
+
+
+Sync LinkedIn Organization Content
+----------------------------------
+POST /api/v1/admin/linkedin-reviews/sync
+Auth: Admin bearer token
+
+Request:
+
+{
+  "count": 20,
+  "organizationUrn": "urn:li:organization:123456"
+}
+
+organizationUrn is optional if LINKEDIN_ORGANIZATION_URN is set in .env.
+
+Success response:
+
+{
+  "success": true,
+  "data": {
+    "syncedCount": 6,
+    "items": [
+      {
+        "id": "review-id",
+        "reviewerName": "OnlineITGuru on LinkedIn",
+        "reviewText": "Synced LinkedIn post text...",
+        "reviewUrl": "https://www.linkedin.com/feed/update/...",
+        "source": "linkedin",
+        "isFeatured": true
+      }
+    ]
+  }
+}
+
+Notes:
+- Requires LinkedIn app permissions for the endpoint.
+- Uses the latest DB-stored OAuth access token, or LINKEDIN_ACCESS_TOKEN from .env if set.
+- Synced records are upserted using linkedin_source_id to avoid duplicates.
+- The public website still uses GET /api/v1/public/linkedin-reviews.
+
+
+Frontend Display Notes
+----------------------
+Recommended UI fields:
+- reviewerAvatarUrl
+- reviewerName
+- reviewerHeadline
+- reviewText
+- rating
+- reviewUrl
+- reviewerProfileUrl
+- postedAt
+
+Use reviewUrl or reviewerProfileUrl for "View on LinkedIn".
+
+For homepage/showcase:
+GET /api/v1/public/linkedin-reviews?featured=true&limit=6
+
+For full testimonials page:
+GET /api/v1/public/linkedin-reviews?page=1&limit=12
+
+
+Admin APIs To Manage LinkedIn Reviews
+-------------------------------------
+
+All admin APIs require:
+Authorization: Bearer <admin-token>
+
+
+List Admin LinkedIn Reviews
+---------------------------
+GET /api/v1/admin/linkedin-reviews
+Auth: Admin
+
+Query params:
+- search: optional
+- status: active | draft | inactive, optional
+- page: default 1
+- limit: default 10
+
+
+Get Admin LinkedIn Review By ID
+-------------------------------
+GET /api/v1/admin/linkedin-reviews/:id
+Auth: Admin
+
+
+Create LinkedIn Review
+----------------------
+POST /api/v1/admin/linkedin-reviews
+Auth: Admin
+
+Request:
+
+{
+  "reviewerName": "Rahul Sharma",
+  "reviewerHeadline": "Data Engineer at Example Corp",
+  "reviewerProfileUrl": "https://www.linkedin.com/in/rahul-sharma",
+  "reviewerAvatarUrl": "https://example.com/avatar.jpg",
+  "reviewText": "OnlineITGuru helped me improve my cloud skills...",
+  "rating": 5,
+  "reviewUrl": "https://www.linkedin.com/...",
+  "postedAt": "2026-06-11T10:00:00.000Z",
+  "source": "linkedin",
+  "status": "active",
+  "isFeatured": true,
+  "position": 1
+}
+
+Required:
+- reviewerName
+- reviewText
+
+Optional:
+- reviewerHeadline
+- reviewerProfileUrl
+- reviewerAvatarUrl
+- rating
+- reviewUrl
+- postedAt
+- source
+- status
+- isFeatured
+- position
+- rawData
+
+status values:
+- active
+- draft
+- inactive
+
+
+Update LinkedIn Review
+----------------------
+PATCH /api/v1/admin/linkedin-reviews/:id
+Auth: Admin
+
+Request:
+
+{
+  "isFeatured": true,
+  "position": 2,
+  "status": "active"
+}
+
+All fields are optional, but at least one field is required.
+
+
+Delete LinkedIn Review
+----------------------
+DELETE /api/v1/admin/linkedin-reviews/:id
+Auth: Admin
+
+Behavior:
+Soft deletes the review.
+
+
+Recommended UI Flow
+-------------------
+Admin automatic sync:
+1. Admin calls GET /api/v1/admin/linkedin-reviews/oauth/url.
+2. Admin opens authorizationUrl and approves LinkedIn app.
+3. LinkedIn redirects to oauth/callback and backend saves token.
+4. Admin calls POST /api/v1/admin/linkedin-reviews/sync.
+5. Synced items become visible through public endpoint.
+
+Admin manual fallback:
+1. Admin copies LinkedIn recommendation/testimonial details.
+2. Admin creates record using POST /api/v1/admin/linkedin-reviews.
+3. Mark best items as isFeatured=true.
+4. Set position for display order.
+
+Public website:
+1. Homepage calls /api/v1/public/linkedin-reviews?featured=true&limit=6.
+2. Testimonials page calls /api/v1/public/linkedin-reviews?page=1&limit=12.

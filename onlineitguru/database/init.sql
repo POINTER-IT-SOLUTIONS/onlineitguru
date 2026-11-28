@@ -1,0 +1,4 @@
+-- Existing database note:
+-- This project is configured to work with the live `itguru` schema as-is.
+-- No initialization SQL is required here because the API uses the existing
+-- public website tables directly.

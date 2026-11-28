@@ -1,0 +1,209 @@
+Upcoming Batches API Handoff
+============================
+
+Base path:
+/api/v1
+
+
+Public API
+----------
+
+1. List upcoming batches
+
+GET /api/v1/public/upcoming-batches
+
+Authentication:
+Not required
+
+Query params:
+- search: optional string
+- courseId: optional string
+- page: optional number, default 1
+- limit: optional number, default 10, max 100
+
+Example:
+GET /api/v1/public/upcoming-batches?page=1&limit=10
+
+Example with course filter:
+GET /api/v1/public/upcoming-batches?courseId=COURSE_ID
+
+Success response:
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "uuid",
+        "courseId": "course-id",
+        "courseTitle": "AWS",
+        "courseSlug": "aws-training",
+        "name": "AWS Weekend Batch",
+        "startDate": "2026-07-01",
+        "endDate": "2026-08-01",
+        "timing": "7 AM - 8 AM IST",
+        "timezone": "Asia/Kolkata",
+        "description": "Weekend live training batch",
+        "sortOrder": 1,
+        "isActive": true,
+        "createdAt": "2026-06-25T00:00:00.000Z",
+        "updatedAt": "2026-06-25T00:00:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+
+Note:
+Public API returns only active upcoming batches.
+
+
+Admin APIs
+----------
+
+Authentication:
+Required
+
+Header:
+Authorization: Bearer <admin_token>
+
+
+1. List upcoming batches
+
+GET /api/v1/admin/upcoming-batches
+
+Query params:
+- search: optional string
+- courseId: optional string
+- isActive: optional true|false|1|0
+- page: optional number, default 1
+- limit: optional number, default 10, max 100
+
+Example:
+GET /api/v1/admin/upcoming-batches?page=1&limit=10
+
+Example active only:
+GET /api/v1/admin/upcoming-batches?isActive=true
+
+
+2. Get upcoming batch by ID
+
+GET /api/v1/admin/upcoming-batches/:id
+
+Example:
+GET /api/v1/admin/upcoming-batches/UPCOMING_BATCH_ID
+
+
+3. Create upcoming batch
+
+POST /api/v1/admin/upcoming-batches
+
+Body:
+{
+  "courseId": "optional-course-id",
+  "name": "AWS Weekend Batch",
+  "startDate": "2026-07-01",
+  "endDate": "2026-08-01",
+  "timing": "7 AM - 8 AM IST",
+  "timezone": "Asia/Kolkata",
+  "description": "Weekend live training batch",
+  "sortOrder": 1,
+  "isActive": true
+}
+
+Required fields:
+- name
+
+Optional fields:
+- courseId
+- startDate
+- endDate
+- timing
+- timezone, defaults to Asia/Kolkata
+- description
+- sortOrder, defaults to 0
+- isActive, defaults to true
+
+Success response:
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "courseId": "optional-course-id",
+    "courseTitle": "AWS",
+    "courseSlug": "aws-training",
+    "name": "AWS Weekend Batch",
+    "startDate": "2026-07-01",
+    "endDate": "2026-08-01",
+    "timing": "7 AM - 8 AM IST",
+    "timezone": "Asia/Kolkata",
+    "description": "Weekend live training batch",
+    "sortOrder": 1,
+    "isActive": true,
+    "createdAt": "2026-06-25T00:00:00.000Z",
+    "updatedAt": "2026-06-25T00:00:00.000Z"
+  }
+}
+
+
+4. Update upcoming batch
+
+PATCH /api/v1/admin/upcoming-batches/:id
+
+Body can contain any fields that need to change:
+{
+  "name": "AWS Weekday Batch",
+  "startDate": "2026-07-05",
+  "timing": "8 PM - 9 PM IST",
+  "isActive": false
+}
+
+Success response:
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "courseId": "course-id",
+    "courseTitle": "AWS",
+    "courseSlug": "aws-training",
+    "name": "AWS Weekday Batch",
+    "startDate": "2026-07-05",
+    "endDate": "2026-08-01",
+    "timing": "8 PM - 9 PM IST",
+    "timezone": "Asia/Kolkata",
+    "description": "Weekend live training batch",
+    "sortOrder": 1,
+    "isActive": false,
+    "createdAt": "2026-06-25T00:00:00.000Z",
+    "updatedAt": "2026-06-25T00:00:00.000Z"
+  }
+}
+
+
+5. Delete upcoming batch
+
+DELETE /api/v1/admin/upcoming-batches/:id
+
+This is a soft delete.
+
+Success response:
+{
+  "success": true,
+  "data": {
+    "deleted": true
+  }
+}
+
+
+Validation Notes
+----------------
+
+- name must be a non-empty string.
+- startDate and endDate should be valid dates in YYYY-MM-DD format.
+- isActive should be boolean in request body.
+- Admin list query supports isActive as true, false, 1, or 0.
+- Public list does not accept isActive and always returns only active records.

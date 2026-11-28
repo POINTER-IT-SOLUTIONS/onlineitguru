@@ -1,0 +1,176 @@
+LinkedIn User Login / Signup API Handoff
+========================================
+
+Purpose
+-------
+Allow website users to sign up or log in using LinkedIn.
+
+Primary flow: frontend completes LinkedIn login and sends verified LinkedIn profile details to backend.
+This creates a normal user account if the LinkedIn email is new.
+If the email already exists, it links the existing user with LinkedIn.
+The API returns the same JWT token style used by email/password login.
+
+
+LinkedIn App Settings
+---------------------
+Add this redirect URL in LinkedIn Developer Portal:
+
+https://v1.onlineitguru.com/api/v1/auth/linkedin/callback
+
+Required .env values:
+
+LINKEDIN_CLIENT_ID=...
+LINKEDIN_CLIENT_SECRET=...
+LINKEDIN_AUTH_REDIRECT_URI=https://v1.onlineitguru.com/api/v1/auth/linkedin/callback
+LINKEDIN_AUTH_SCOPES=openid profile email
+
+
+Frontend Profile Login / Signup
+--------------------------------
+POST /api/v1/auth/linkedin/profile
+Auth: Public
+
+Use this when frontend completes LinkedIn login and gets profile details.
+
+Request:
+
+{
+  "sub": "linkedin-user-id",
+  "name": "Rahul Sharma",
+  "firstName": "Rahul",
+  "lastName": "Sharma",
+  "email": "rahul@example.com",
+  "picture": "https://...",
+  "emailVerified": true
+}
+
+Accepted ID fields:
+- sub
+- id
+- socialId
+
+Required:
+- one of sub/id/socialId
+- email
+
+Success response:
+
+{
+  "success": true,
+  "data": {
+    "token": "jwt-token",
+    "provider": "linkedin",
+    "user": {
+      "id": "user-id",
+      "name": "Rahul Sharma",
+      "firstName": "Rahul",
+      "lastName": "Sharma",
+      "email": "rahul@example.com",
+      "phone": null,
+      "avatar": "https://...",
+      "socialId": "linkedin-user-id",
+      "socialType": "linkedin",
+      "roles": ["user"],
+      "createdAt": "2026-06-16T...",
+      "updatedAt": "2026-06-16T..."
+    }
+  }
+}
+
+
+Backend OAuth URL - Optional
+----------------------------
+GET /api/v1/auth/linkedin/url
+Auth: Public
+
+Response:
+
+{
+  "success": true,
+  "data": {
+    "authorizationUrl": "https://www.linkedin.com/oauth/v2/authorization?..."
+  }
+}
+
+Optional UI action:
+Redirect browser to data.authorizationUrl.
+
+
+Backend OAuth Callback - Optional
+---------------------------------
+GET /api/v1/auth/linkedin/callback
+Auth: Public callback from LinkedIn
+
+LinkedIn redirects here with:
+
+?code=...&state=...
+
+Backend behavior:
+- Exchanges code for LinkedIn access token.
+- Fetches LinkedIn user details.
+- Finds existing user by LinkedIn ID or email.
+- Creates user if not found.
+- Assigns user role for new accounts.
+- Returns JWT token and user details.
+
+Success response:
+
+{
+  "success": true,
+  "data": {
+    "token": "jwt-token",
+    "provider": "linkedin",
+    "user": {
+      "id": "user-id",
+      "name": "Rahul Sharma",
+      "firstName": "Rahul",
+      "lastName": "Sharma",
+      "email": "rahul@example.com",
+      "phone": null,
+      "avatar": "https://...",
+      "socialId": "linkedin-sub-id",
+      "socialType": "linkedin",
+      "roles": ["user"],
+      "createdAt": "2026-06-16T...",
+      "updatedAt": "2026-06-16T..."
+    }
+  }
+}
+
+
+Direct Code Exchange - Optional
+-------------------------------
+POST /api/v1/auth/linkedin/login
+Auth: Public
+
+Use this only if frontend handles the OAuth redirect but wants backend to exchange the code.
+
+Request:
+
+{
+  "code": "linkedin-auth-code",
+  "state": "optional-state"
+}
+
+Response is same as callback response.
+
+
+After Login
+-----------
+Send token in protected requests:
+
+Authorization: Bearer <token>
+
+Useful user endpoints:
+
+GET /api/v1/auth/me
+GET /api/v1/auth/me/enrollments
+
+
+Notes
+-----
+- LinkedIn user auth uses LINKEDIN_AUTH_SCOPES, not LINKEDIN_SCOPES.
+- Keep LINKEDIN_AUTH_SCOPES as:
+  openid profile email
+- If frontend handles LinkedIn login completely, it only needs POST /api/v1/auth/linkedin/profile.
+- If LinkedIn shows "requested permission scope is not valid", check that the app has Sign In with LinkedIn/OpenID enabled and that redirect URL matches exactly.

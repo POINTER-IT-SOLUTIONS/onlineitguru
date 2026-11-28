@@ -1,0 +1,668 @@
+OnlineITGuru API Handoff for UI Team
+
+Base URL:
+http://localhost:3000/api/v1
+
+Admin APIs require:
+- Authorization: Bearer <admin-token>
+- Content-Type: application/json
+
+Public APIs do not require token.
+
+==================================================
+1. AUTH APIS
+==================================================
+
+POST /api/v1/auth/login
+POST /api/v1/auth/user/login
+POST /api/v1/auth/admin/login
+GET  /api/v1/auth/me
+
+Admin/User Login Request:
+{
+  "email": "admin@example.com",
+  "password": "password123"
+}
+
+==================================================
+2. PUBLIC APIS (NO TOKEN REQUIRED)
+==================================================
+
+GET /api/v1/public/home
+GET /api/v1/public/seo?path=/blog/what-is-generative-ai
+GET /api/v1/public/categories
+GET /api/v1/public/courses?page=1&limit=12&search=python&category=programming
+GET /api/v1/public/master-courses?page=1&limit=12&search=data&category=data-science
+GET /api/v1/public/blogs?page=1&limit=12&search=python
+GET /api/v1/public/tutorials?page=1&limit=12&search=react
+GET /api/v1/public/interview-questions?page=1&limit=12&search=java
+GET /api/v1/public/reviews?page=1&limit=12&search=python&category=programming
+GET /api/v1/public/courses/:slug
+GET /api/v1/public/courses/:slug/reviews
+GET /api/v1/public/pages
+GET /api/v1/public/pages/:slug
+GET /api/v1/public/course-sections?courseId=COURSE_ID
+POST /api/v1/public/leads
+
+SEO Request Examples:
+GET /api/v1/public/seo?path=/blog/what-is-generative-ai
+GET /api/v1/public/seo?path=https://onlineitguru.com/blog/what-is-generative-ai
+GET /api/v1/public/seo?object=App\\Post&objectId=4230697f-0f18-4fff-bf8e-eaebd948ae45
+
+SEO Response Highlights:
+- page: raw SEO page record from old system
+- metaTags: normalized page meta values from seo_page_meta_tags
+- settings: global SEO settings from seo_settings
+- parsedTags: parsed title/meta/link/json-ld from seo_pages.tags HTML
+- metadata: Next.js-friendly merged SEO object
+
+Lead Request:
+{
+  "person": "John",
+  "email": "john@example.com",
+  "phone": "9876543210",
+  "title": "Need Course Info",
+  "organization": "ABC Corp",
+  "website": "https://example.com",
+  "message": "Please contact me"
+}
+
+==================================================
+3. ADMIN USER APIS
+==================================================
+
+GET    /api/v1/admin/users
+GET    /api/v1/admin/users/:id
+POST   /api/v1/admin/users
+PATCH  /api/v1/admin/users/:id
+DELETE /api/v1/admin/users/:id
+
+Create User Request:
+{
+  "name": "Rahul",
+  "firstName": "Rahul",
+  "lastName": "Kumar",
+  "email": "rahul@example.com",
+  "password": "password123",
+  "phone": "9876543210",
+  "status": "active",
+  "role": "user"
+}
+
+==================================================
+4. ADMIN COURSE APIS
+==================================================
+
+GET    /api/v1/admin/courses?page=1&limit=10&search=python&category=programming
+GET    /api/v1/admin/courses/:id
+POST   /api/v1/admin/courses
+PATCH  /api/v1/admin/courses/:id
+DELETE /api/v1/admin/courses/:id
+
+Course Request:
+{
+  "type": "Master Program",
+  "title": "Data Science Masters Program",
+  "subTitle": "Job-ready program",
+  "slug": "data-science-masters-program",
+  "extraUrlTitle": "Resources",
+  "extraUrls": "https://a.com|https://b.com",
+  "categoryId": "category-id",
+  "courseTemplateId": "course-template-id",
+  "courseOverview": "Overview text",
+  "duration": "6 Months",
+  "assignments": 20,
+  "liveProjects": "5",
+  "downloadableResources": 30,
+  "selfPacedPrice": "25000",
+  "liveOnlinePrice": "40000",
+  "youtubeDemoUrl": "https://youtube.com/demo",
+  "demoVideo": "https://cdn.com/demo.mp4",
+  "previewImage": "https://cdn.com/image.jpg",
+  "syllabus": "https://cdn.com/syllabus.pdf",
+  "rating": 5,
+  "totalReviews": 120,
+  "totalLearners": 5000,
+  "selectedCourses": [
+    "course-id-1",
+    "course-id-2"
+  ]
+}
+
+Notes:
+- type -> courses.course_type
+- subTitle -> courses.subtitle
+- courseOverview -> courses.description
+- downloadableResources -> courses.resources
+- selfPacedPrice -> courses.price
+- liveOnlinePrice -> courses.live_price
+- youtubeDemoUrl -> courses.youtube_demo
+- courseTemplateId -> courses.course_template_id
+- selectedCourses -> master_courses table mapping
+
+==================================================
+5. ADMIN SECTION APIS
+==================================================
+
+GET    /api/v1/admin/sections?page=1&limit=10&search=title
+GET    /api/v1/admin/sections/:id
+POST   /api/v1/admin/sections
+PATCH  /api/v1/admin/sections/:id
+DELETE /api/v1/admin/sections/:id
+
+Section Request:
+{
+  "title": "Title Description",
+  "code": "com.sadguru.TitleDescription",
+  "views": "title-description|title-description-with-arrow-icon|title-description-with-plus-icon|title-description-card",
+  "form": null,
+  "description": null,
+  "type": null,
+  "content": null,
+  "sectionId": null,
+  "fields": "[{\"label\":\"Item Title\",\"name\":\"itemTitle\",\"type\":\"text\"},{\"label\":\"Item Description\",\"name\":\"itemDescription\",\"type\":\"textarea\"}]"
+}
+
+Compatibility:
+- UI may send `view`; API will map it into `views`
+
+==================================================
+6. ADMIN COURSE TEMPLATE APIS
+==================================================
+
+GET   /api/v1/admin/course-templates
+GET   /api/v1/admin/course-templates/:id
+PATCH /api/v1/admin/course-templates/:id
+
+Template table is:
+- id
+- title
+- data (JSON string blob)
+
+Template Update Request:
+{
+  "title": "Courses",
+  "courseDetails": {
+    "category_id": "category-id",
+    "description": "Template description",
+    "duration": "40 Hours",
+    "live_projects": "2",
+    "training_format": "Online",
+    "price": "9999"
+  },
+  "courseSections": [
+    {
+      "course_id": "",
+      "title": "Objectives",
+      "position": 0,
+      "content": "[]",
+      "section": {
+        "id": "section-id",
+        "title": "Title Description",
+        "code": "com.sadguru.TitleDescription"
+      },
+      "view": "title-description"
+    },
+    {
+      "course_id": "",
+      "title": "FAQ'S",
+      "position": 1,
+      "content": "[]",
+      "section": {
+        "id": "section-id-2",
+        "title": "Title Description"
+      },
+      "view": "title-description-with-arrow-icon"
+    }
+  ]
+}
+
+Template Notes:
+- Only GET and UPDATE are supported
+- UI can reorder by changing each item's `position`
+- UI can add/delete items by replacing `courseSections`
+- API stores merged JSON back into `course_templates.data`
+
+==================================================
+7. ADMIN CATEGORY APIS
+==================================================
+
+GET    /api/v1/admin/categories?page=1&limit=10&search=data
+GET    /api/v1/admin/categories/:id
+POST   /api/v1/admin/categories
+PATCH  /api/v1/admin/categories/:id
+DELETE /api/v1/admin/categories/:id
+
+Category Request:
+{
+  "title": "Data Science",
+  "categoryId": null,
+  "slug": "data-science",
+  "position": 1,
+  "image": "https://cdn.com/category.jpg",
+  "description": "Courses for data science",
+  "createdBy": "admin-user-id",
+  "updatedBy": "admin-user-id"
+}
+
+==================================================
+8. ADMIN CONTENT APIS
+==================================================
+
+Supported types:
+- posts
+- tutorials
+- interview-questions
+- pages
+
+GET    /api/v1/admin/content/:type?page=1&limit=10&search=python
+GET    /api/v1/admin/content/:type/:id
+POST   /api/v1/admin/content/:type
+PATCH  /api/v1/admin/content/:type/:id
+DELETE /api/v1/admin/content/:type/:id
+
+Request for posts/tutorials/interview-questions:
+{
+  "title": "Sample Title",
+  "slug": "sample-title",
+  "featureImage": "https://example.com/image.jpg",
+  "categoryId": "category-id",
+  "keywords": "python, tutorial",
+  "content": "<p>HTML content</p>",
+  "publishedAt": "2026-05-11 10:00:00"
+}
+
+Request for pages:
+{
+  "title": "About Us",
+  "slug": "about-us",
+  "keywords": "about, company",
+  "content": "<p>HTML content</p>",
+  "publishedAt": "2026-05-11 10:00:00"
+}
+
+DB-backed notes:
+- posts uses posted_at
+- tutorials uses published_at
+- interview_questions uses published_at
+- pages uses published_at
+- pages does not use feature_image/category_id
+
+==================================================
+9. ADMIN REVIEW APIS
+==================================================
+
+GET    /api/v1/admin/reviews?page=1&limit=10&search=python&category=programming
+GET    /api/v1/admin/reviews/:id
+POST   /api/v1/admin/reviews
+PATCH  /api/v1/admin/reviews/:id
+DELETE /api/v1/admin/reviews/:id
+
+Review Request:
+{
+  "courseId": "course-id",
+  "userId": "user-id",
+  "userName": "Rahul",
+  "rating": 5,
+  "review": "Very good course",
+  "status": "approved"
+}
+
+==================================================
+10. ADMIN PENDING PAYMENTS APIS
+==================================================
+
+GET    /api/v1/admin/pending-payments?page=1&limit=10&search=tableau
+GET    /api/v1/admin/pending-payments/:id
+POST   /api/v1/admin/pending-payments
+PATCH  /api/v1/admin/pending-payments/:id
+DELETE /api/v1/admin/pending-payments/:id
+
+Pending Payment Request:
+{
+  "courseId": "course-id",
+  "userId": "user-id",
+  "email": "john@example.com",
+  "phone": "9876543210",
+  "status": "pending",
+  "transactionId": "txn_12345",
+  "paymentData": "{\"amount\":999}",
+  "paymentResponse": "{\"gateway\":\"razorpay\"}"
+}
+
+Pending Payment Response Item:
+{
+  "id": "payment-id",
+  "courseId": "course-id",
+  "courseTitle": "Tableau Online Training",
+  "courseSlug": "tableau-online-training",
+  "userId": "user-id",
+  "email": "john@example.com",
+  "phone": "9876543210",
+  "status": "pending",
+  "transactionId": "txn_12345",
+  "paymentData": "{\"amount\":999}",
+  "paymentResponse": "{\"gateway\":\"razorpay\"}",
+  "createdAt": "2026-05-16T10:00:00.000Z",
+  "updatedAt": "2026-05-16T10:00:00.000Z"
+}
+
+==================================================
+11. ADMIN SEO APIS
+==================================================
+
+SEO Pages:
+GET    /api/v1/admin/seo/pages?page=1&limit=10&search=generative
+GET    /api/v1/admin/seo/pages/:id
+POST   /api/v1/admin/seo/pages
+PATCH  /api/v1/admin/seo/pages/:id
+DELETE /api/v1/admin/seo/pages/:id
+
+SEO Page Request:
+{
+  "path": "https://onlineitguru.com/blog/what-is-generative-ai",
+  "object": "App\\Post",
+  "objectId": "4230697f-0f18-4fff-bf8e-eaebd948ae45",
+  "robotIndex": "index",
+  "robotFollow": "follow",
+  "canonicalUrl": "https://onlineitguru.com/blog/what-is-generative-ai",
+  "title": "What is Generative AI?",
+  "description": "Generative AI is a type of AI that uses multiple patterns to create new content.",
+  "changeFrequency": "monthly",
+  "priority": 0.5,
+  "schema": "{\"@context\":\"https://schema.org\"}",
+  "focusKeyword": "Generative AI",
+  "tagsHtml": "<meta name=\"robots\" content=\"index,follow\" />",
+  "metaTags": [
+    {
+      "seoMetaTagId": 1,
+      "content": "Generative AI, GenAI"
+    }
+  ],
+  "linkTags": [
+    {
+      "rel": "canonical",
+      "href": "https://onlineitguru.com/blog/what-is-generative-ai",
+      "status": "active"
+    }
+  ],
+  "images": [
+    {
+      "src": "https://onlineitguru.com/image.jpg",
+      "title": "Generative AI",
+      "caption": "Meta image",
+      "location": "og"
+    }
+  ]
+}
+
+SEO Settings:
+GET    /api/v1/admin/seo/settings?page=1&limit=20&search=twitter
+GET    /api/v1/admin/seo/settings/:id
+POST   /api/v1/admin/seo/settings
+PATCH  /api/v1/admin/seo/settings/:id
+DELETE /api/v1/admin/seo/settings/:id
+
+SEO Setting Request:
+{
+  "label": "Twitter Username",
+  "key": "twitter_username",
+  "value": "@onlineitguru",
+  "description": "Twitter handle used for cards",
+  "status": "active",
+  "group": "twitter"
+}
+
+SEO Meta Tags:
+GET    /api/v1/admin/seo/meta-tags?page=1&limit=20&search=twitter
+GET    /api/v1/admin/seo/meta-tags/:id
+POST   /api/v1/admin/seo/meta-tags
+PATCH  /api/v1/admin/seo/meta-tags/:id
+DELETE /api/v1/admin/seo/meta-tags/:id
+
+SEO Meta Tag Request:
+{
+  "name": "twitter:title",
+  "property": null,
+  "status": "active",
+  "group": "twitter",
+  "inputType": "text",
+  "defaultValue": null,
+  "inputPlaceholder": "twitter:title",
+  "inputLabel": "Title",
+  "inputInfo": "Twitter title",
+  "visibility": "global"
+}
+
+==================================================
+12. SHARED RESPONSE FORMATS
+==================================================
+
+Standard List Response:
+{
+  "success": true,
+  "data": {
+    "items": [],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 100,
+      "totalPages": 10
+    }
+  }
+}
+
+Standard Single Item Response:
+{
+  "success": true,
+  "data": {
+    "id": "id"
+  }
+}
+
+Standard Delete Response:
+{
+  "success": true,
+  "data": {
+    "deleted": true
+  }
+}
+
+==================================================
+13. UI HELPER APIS
+==================================================
+
+GET /api/v1/public/categories
+GET /api/v1/public/courses?page=1&limit=100
+GET /api/v1/public/pages
+GET /api/v1/public/course-sections?courseId=COURSE_ID
+GET /api/v1/admin/course-templates
+GET /api/v1/admin/sections?page=1&limit=100
+
+==================================================
+14. QUICK URL SUMMARY
+==================================================
+
+POST   /api/v1/auth/login
+POST   /api/v1/auth/user/login
+POST   /api/v1/auth/admin/login
+GET    /api/v1/auth/me
+
+GET    /api/v1/public/home
+GET    /api/v1/public/seo
+GET    /api/v1/public/categories
+GET    /api/v1/public/courses
+GET    /api/v1/public/master-courses
+GET    /api/v1/public/blogs
+GET    /api/v1/public/tutorials
+GET    /api/v1/public/interview-questions
+GET    /api/v1/public/reviews
+GET    /api/v1/public/courses/:slug
+GET    /api/v1/public/courses/:slug/reviews
+GET    /api/v1/public/pages
+GET    /api/v1/public/pages/:slug
+GET    /api/v1/public/course-sections
+POST   /api/v1/public/leads
+
+GET    /api/v1/admin/users
+GET    /api/v1/admin/users/:id
+POST   /api/v1/admin/users
+PATCH  /api/v1/admin/users/:id
+DELETE /api/v1/admin/users/:id
+
+GET    /api/v1/admin/categories
+GET    /api/v1/admin/categories/:id
+POST   /api/v1/admin/categories
+PATCH  /api/v1/admin/categories/:id
+DELETE /api/v1/admin/categories/:id
+
+GET    /api/v1/admin/courses
+GET    /api/v1/admin/courses/:id
+POST   /api/v1/admin/courses
+PATCH  /api/v1/admin/courses/:id
+DELETE /api/v1/admin/courses/:id
+
+GET    /api/v1/admin/sections
+GET    /api/v1/admin/sections/:id
+POST   /api/v1/admin/sections
+PATCH  /api/v1/admin/sections/:id
+DELETE /api/v1/admin/sections/:id
+
+GET    /api/v1/admin/course-templates
+GET    /api/v1/admin/course-templates/:id
+PATCH  /api/v1/admin/course-templates/:id
+
+GET    /api/v1/admin/content/:type
+GET    /api/v1/admin/content/:type/:id
+POST   /api/v1/admin/content/:type
+PATCH  /api/v1/admin/content/:type/:id
+DELETE /api/v1/admin/content/:type/:id
+
+GET    /api/v1/admin/reviews
+GET    /api/v1/admin/reviews/:id
+POST   /api/v1/admin/reviews
+PATCH  /api/v1/admin/reviews/:id
+DELETE /api/v1/admin/reviews/:id
+
+GET    /api/v1/admin/pending-payments
+GET    /api/v1/admin/pending-payments/:id
+POST   /api/v1/admin/pending-payments
+PATCH  /api/v1/admin/pending-payments/:id
+DELETE /api/v1/admin/pending-payments/:id
+
+GET    /api/v1/admin/seo/pages
+GET    /api/v1/admin/seo/pages/:id
+POST   /api/v1/admin/seo/pages
+PATCH  /api/v1/admin/seo/pages/:id
+DELETE /api/v1/admin/seo/pages/:id
+
+GET    /api/v1/admin/seo/settings
+GET    /api/v1/admin/seo/settings/:id
+POST   /api/v1/admin/seo/settings
+PATCH  /api/v1/admin/seo/settings/:id
+DELETE /api/v1/admin/seo/settings/:id
+
+GET    /api/v1/admin/seo/meta-tags
+GET    /api/v1/admin/seo/meta-tags/:id
+POST   /api/v1/admin/seo/meta-tags
+PATCH  /api/v1/admin/seo/meta-tags/:id
+DELETE /api/v1/admin/seo/meta-tags/:id
+
+==================================================
+15. S3 IMAGE UPLOAD API (PRESIGNED URLS)
+==================================================
+
+GET /api/v1/public/upload-url?fileName=course-banner.png&fileType=image/png&folder=courses
+
+Requires:
+- Authorization: Bearer <user-token>
+
+Query Parameters:
+- fileName (string, required) - e.g., "banner.jpg"
+- fileType (string, required) - e.g., "image/jpeg" or "image/png"
+- folder (string, optional) - S3 folder name, defaults to "courses"
+
+Response:
+{
+  "success": true,
+  "data": {
+    "uploadUrl": "https://your-bucket-name.s3.ap-south-1.amazonaws.com/courses/1718712345-987654321.png?AWSAccessKeyId=...",
+    "key": "courses/1718712345-987654321.png",
+    "fileUrl": "https://your-bucket-name.s3.ap-south-1.amazonaws.com/courses/1718712345-987654321.png"
+  }
+}
+
+How Frontend Uploads:
+1. Call GET /api/v1/public/upload-url to get the uploadUrl and fileUrl.
+2. Send a PUT request directly to the uploadUrl with:
+   - Header 'Content-Type': file.type
+   - Body: the raw file (do NOT use FormData)
+3. Save the fileUrl in the course/blog/category creation payload as the image URL field.
+
+==================================================
+16. ADMIN PAYMENT HISTORY API (ICICI GATEWAY TRANSACTIONS)
+==================================================
+
+GET /api/v1/admin/payments?page=1&limit=10&search=DY+Song&status=failed
+GET /api/v1/admin/payments/:id
+
+Requires:
+- Authorization: Bearer <admin-token>
+
+Query Parameters for GET /api/v1/admin/payments:
+- page (number, optional, default: 1)
+- limit (number, optional, default: 10)
+- search (string, optional) - searches customer name, email, phone, merchant_txn_no, gateway_txn_id, course_title
+- status (string, optional) - e.g. "paid", "failed", "redirect_pending", "initiated"
+- gateway (string, optional) - e.g. "icici"
+
+Response Example for List (GET /api/v1/admin/payments):
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "055c3952-55ee-414f-951d-b206df225453",
+        "userId": null,
+        "customerName": "DY Song",
+        "customerEmail": "mauimania@paran.com",
+        "customerPhone": "821049826717",
+        "userName": "DY Song",
+        "userEmail": "mauimania@paran.com",
+        "userPhone": "821049826717",
+        "courseId": "1212d532-0dec-4049-ad8c-79fe9445b6b9",
+        "courseTitle": "DevOps Online Training",
+        "courseSlug": "devops-online-training",
+        "merchantTxnNo": "OIGMROW9YFJAE5011",
+        "gatewayTxnId": null,
+        "gatewayPaymentId": null,
+        "paymentMode": null,
+        "paymentInstrument": null,
+        "gateway": "icici",
+        "amount": "10000.00",
+        "currencyCode": "356",
+        "formattedAmount": "₹10,000.00",
+        "status": "failed",
+        "secureHashVerified": false,
+        "failureReason": "Cancelled by customer",
+        "paidAt": null,
+        "createdAt": "2026-07-17T12:08:53.000Z",
+        "updatedAt": "2026-07-17T12:09:14.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+
+Response Example for Detail (GET /api/v1/admin/payments/:id):
+Includes parsed raw JSON logs:
+- paymentRequest
+- initiateResponse
+- callbackResponse
+- statusResponse
+

@@ -1,0 +1,572 @@
+
+"use client";
+
+import { Star, Award, Clock, Download, Laptop, Users, Share2, Heart, Play, Home, ChevronRight, Video, FileText, Smartphone, MonitorCloud } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { CourseDetail, useHomeStore } from "@/store/homeStore";
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { X } from "lucide-react";
+import EnrollModal from "./EnrollModal";
+import LeadCaptureModal from "@/components/modals/LeadCaptureModal";
+
+import OfferCountdown from "./OfferCountdown";
+import { extractLinkedinPhotoClient } from "@/lib/extractLinkedinPhoto";
+
+interface CourseBannerProps {
+    course: CourseDetail;
+}
+
+function getYouTubeId(urlOrId: string | null | undefined): string | null {
+    if (!urlOrId) return null;
+    const trimmed = urlOrId.trim();
+    if (!trimmed.includes("/") && !trimmed.includes("?")) {
+        return trimmed;
+    }
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = trimmed.match(regExp);
+    return (match && match[2].length === 11) ? match[2] : null;
+}
+
+function BannerAvatarItem({
+    avatarUrl,
+    profileUrl,
+    name,
+    className,
+    style
+}: {
+    avatarUrl?: string | null;
+    profileUrl?: string | null;
+    name?: string;
+    className?: string;
+    style?: React.CSSProperties;
+}) {
+    const [imgSrc, setImgSrc] = useState<string | null>(avatarUrl || null);
+    const [hasAttempted, setHasAttempted] = useState(false);
+
+    // Sync imgSrc if avatarUrl changes
+    useEffect(() => {
+        setImgSrc(avatarUrl || null);
+        setHasAttempted(false);
+    }, [avatarUrl]);
+
+    const displayName = (name || "Learner").trim();
+    const initials = displayName
+        .split(/\s+/)
+        .map((p) => p[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase() || "L";
+
+    // Auto-fetch profile photo from LinkedIn if not provided
+    useEffect(() => {
+        if (!imgSrc && profileUrl && profileUrl.includes("linkedin.com/in/") && !hasAttempted) {
+            setHasAttempted(true);
+            extractLinkedinPhotoClient(profileUrl)
+                .then((photo) => {
+                    if (photo) {
+                        setImgSrc(photo);
+                    }
+                })
+                .catch(() => {});
+        }
+    }, [imgSrc, profileUrl, hasAttempted]);
+
+    const handleError = () => {
+        if (!hasAttempted && profileUrl && profileUrl.includes("linkedin.com/in/")) {
+            setHasAttempted(true);
+            extractLinkedinPhotoClient(profileUrl)
+                .then((photo) => {
+                    if (photo) {
+                        setImgSrc(photo);
+                    } else {
+                        setImgSrc(null);
+                    }
+                })
+                .catch(() => {
+                    setImgSrc(null);
+                });
+        } else {
+            setImgSrc(null);
+        }
+    };
+
+    if (imgSrc) {
+        return (
+            <img
+                src={imgSrc}
+                alt={displayName}
+                onError={handleError}
+                className={className}
+                style={style}
+            />
+        );
+    }
+
+    return (
+        <div
+            className={`${className} bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white text-[10px] font-bold select-none`}
+            style={style}
+        >
+            {initials}
+        </div>
+    );
+}
+
+export default function CourseBanner({ course }: CourseBannerProps) {
+    const router = useRouter();
+    const [showDemo, setShowDemo] = useState(false);
+    const [showEnroll, setShowEnroll] = useState(false);
+    const [isFreeTrialOpen, setIsFreeTrialOpen] = useState(false);
+
+    // Stats mapping from API data
+    const stats = [
+        { icon: Clock, value: course.duration || "40+", label: "Hours" },
+        { icon: Laptop, value: course.assignments ? `${course.assignments}` : "18", label: "Hands-on labs" },
+        { icon: MonitorCloud, value: course.liveProjects ? `${course.liveProjects}` : "2", label: "Hands-on Projects" },
+    ];
+
+    const globalOffer = useHomeStore((s) => s.globalOffer);
+    const courseReviewStats = useHomeStore((s) => s.courseReviewStats);
+    const fetchCourseReviewStats = useHomeStore((s) => s.fetchCourseReviewStats);
+
+    useEffect(() => {
+        fetchCourseReviewStats();
+    }, [fetchCourseReviewStats]);
+
+    const effectiveGlobalOffer = (course as any)?.globalOffer || globalOffer;
+
+    const activeOffer = (() => {
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+
+        if (course.offers && course.offers.length > 0) {
+            const courseOffer = course.offers.find((offer: any) => {
+                const start = new Date(offer.fromDate);
+                start.setHours(0, 0, 0, 0);
+                const end = new Date(offer.toDate);
+                end.setHours(23, 59, 59, 999);
+                return now >= start && now <= end;
+            });
+            if (courseOffer) {
+                return {
+                    discountPercentage: Number(courseOffer.price),
+                    message: courseOffer.message || "LIMITED PERIOD OFFER",
+                    toDate: courseOffer.toDate
+                };
+            }
+        }
+
+        if (effectiveGlobalOffer) {
+            const start = new Date(effectiveGlobalOffer.fromDate);
+            start.setHours(0, 0, 0, 0);
+            const end = new Date(effectiveGlobalOffer.toDate);
+            end.setHours(23, 59, 59, 999);
+            if (now >= start && now <= end) {
+                return {
+                    discountPercentage: Number(effectiveGlobalOffer.price || effectiveGlobalOffer.discountPercentage || 0),
+                    message: effectiveGlobalOffer.message || "LIMITED PERIOD OFFER",
+                    toDate: effectiveGlobalOffer.toDate
+                };
+            }
+        }
+        return null;
+    })();
+
+    const originalSelfPaced = Number(course.price || (course as any).selfPacedPrice || 0);
+    const selfPacedDiscounted = activeOffer && activeOffer.discountPercentage > 0
+        ? Math.round(originalSelfPaced * (1 - activeOffer.discountPercentage / 100))
+        : originalSelfPaced;
+
+    const hasDiscount = activeOffer !== null && (activeOffer?.discountPercentage || 0) > 0;
+
+    const displayPrice = selfPacedDiscounted.toLocaleString("en-IN");
+    const originalPriceStr = originalSelfPaced.toLocaleString("en-IN");
+    const discountPercent = activeOffer ? activeOffer.discountPercentage : 0;
+
+    return (
+        <section className="relative bg-indigo-50 text-slate-900 pt-40 md:pt-40 pb-10 lg:pb-12 overflow-hidden">
+
+            {/* ── Diagonal Dark Background Shape — desktop only ── */}
+            <div
+                aria-hidden="true"
+                className="hidden lg:block absolute inset-0 pointer-events-none"
+                style={{
+                    zIndex: 0,
+                    backgroundColor: "#0f172a",
+                    clipPath: "polygon(70% 0%, 100% 0%, 100% 100%, 58% 100%)",
+                }}
+            />
+
+            <div className="mx-auto max-w-7xl px-6 lg:px-8 relative z-10">
+                {/* Breadcrumb */}
+                <nav className="flex items-center gap-1.5 text-xs text-slate-500 flex-wrap mb-4">
+                    <Link href="/" className="hover:text-slate-900 transition-colors flex items-center gap-1">
+                        <Home className="h-3 w-3" /> Home
+                    </Link>
+                    <ChevronRight className="h-3 w-3" />
+                    <Link href="/courses" className="hover:text-slate-900 transition-colors">Courses</Link>
+                    <ChevronRight className="h-3 w-3" />
+                    <span className="text-slate-700 line-clamp-1 max-w-xs">{course.title}</span>
+                </nav>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* ─── Left: Course Info ─── */}
+                    <div className="lg:col-span-2 space-y-4">
+                        {/* Badges */}
+                        <div className="flex flex-wrap gap-2">
+                            <Badge className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1">
+                                {course.category?.title || "Technology"}
+                            </Badge>
+                        </div>
+
+                        {/* Title */}
+                        <h1 className="text-2xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold tracking-tight font-inter leading-tight text-slate-900 max-w-full break-words">
+                            {course.title}
+                        </h1>
+
+                        {/* Description */}
+                        <p className="text-base text-slate-600 leading-6 max-w-full font-medium break-words">
+                            {course.subtitle || course.description?.substring(0, 160) + "..."}
+                        </p>
+                        {(() => {
+                            const approvedReviews = (course.reviews || []).filter((r: any) => (r.status || '').toLowerCase() === 'approved');
+                            const totalRatingSum = approvedReviews.reduce((sum: number, r: any) => sum + (parseFloat(r.rating) || 0), 0);
+                            const stats = courseReviewStats[course.id] || (course.slug ? courseReviewStats[course.slug] : null) || (course.title ? courseReviewStats[course.title.toLowerCase().trim()] : null);
+                            const courseRatingNum = parseFloat(String(course.rating));
+
+                            // Real user-submitted ratings take priority over static admin course rating
+                            const avgRatingVal = approvedReviews.length > 0
+                                ? (totalRatingSum / approvedReviews.length)
+                                : (stats && stats.totalReviews > 0 && stats.avgRating > 0
+                                    ? stats.avgRating
+                                    : (!isNaN(courseRatingNum) && courseRatingNum > 0 ? courseRatingNum : 4.8));
+                            const avgRatingFormatted = avgRatingVal.toFixed(1);
+
+                            const totalReviewsCount = stats && stats.totalReviews > 0
+                                ? Math.max(stats.totalReviews, approvedReviews.length)
+                                : (approvedReviews.length > 0 ? approvedReviews.length : (course.reviews?.length || 0));
+
+                            // Actual reviews for this particular course
+                            const courseReviewers = approvedReviews.map((r: any) => ({
+                                avatarUrl: r.avatar || r.userAvatar || r.userImage || r.image || r.user_avatar,
+                                profileUrl: r.reviewerProfileUrl || r.user_profile_url || r.user_linkedin_url || r.user?.profileUrl,
+                                name: r.userName || r.user_name || r.name || "Learner"
+                            }));
+
+                            // Default fallback when the course has 0 reviews
+                            const defaultFallbackLearners = [
+                                {
+                                    avatarUrl: null,
+                                    profileUrl: "https://www.linkedin.com/in/kommana-bhargav",
+                                    name: "Learner"
+                                }
+                            ];
+
+                            // Show only the actual reviews for this course (if 1 show 1, up to 4 if multiple), or default if 0
+                            const displayedLearners = courseReviewers.length > 0
+                                ? courseReviewers.slice(0, 4)
+                                : defaultFallbackLearners;
+
+                            return (
+                                <div className="flex flex-wrap items-center gap-3">
+                                  
+                                    <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 border border-amber-500/30 text-amber-400 text-xs font-bold rounded-full">
+                                        <Users className="w-3.5 h-3.5 text-amber-400"/>
+                                        {course.totalLearners?.toLocaleString() || "7,584"}+ Learners
+                                    </div>
+                                    <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 border border-amber-500/30 text-amber-400 text-xs font-bold rounded-full">
+                                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                                        <span>{avgRatingFormatted}</span>
+                                        <span className="text-amber-300/80">({totalReviewsCount.toLocaleString()} {totalReviewsCount === 1 ? 'Review' : 'Reviews'})</span>
+                                    </div>
+                                     {/* Overlapping Profile Avatars + Members Icon */}
+                                    <div className="flex items-center -space-x-3 mr-1">
+                                        {displayedLearners.map((learner, idx) => (
+                                            <BannerAvatarItem
+                                                key={idx}
+                                                avatarUrl={learner.avatarUrl}
+                                                profileUrl={learner.profileUrl}
+                                                name={learner.name}
+                                                className="w-8 h-8 rounded-full border-2 border-slate-900 object-cover flex-shrink-0 shadow-md relative"
+                                                style={{ zIndex: (displayedLearners.length + 1) - idx }}
+                                            />
+                                        ))}
+                                        <div className="w-8 h-8 rounded-full border-2 border-slate-900 bg-slate-950 text-white flex items-center justify-center flex-shrink-0 shadow-md relative z-0">
+                                            <Users className="w-4 h-4 text-blue-400" />
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+                        {/* Stats Row & Watch Demo */}
+                        <div className="flex flex-col sm:flex-row items-center justify-start gap-6 w-full flex-wrap">
+                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 w-full sm:w-auto">
+                                {stats.map(({ icon: Icon, value, label }, i) => (
+                                    <div key={i} className="flex items-center gap-3 px-5 py-3 bg-slate-100 border border-slate-200 rounded-xl shadow-sm min-w-[120px]">
+                                        <div className="h-8 w-8 rounded-lg bg-slate-200 flex items-center justify-center text-indigo-600">
+                                            <Icon className="h-4 w-4" />
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <span className="text-lg font-semibold text-slate-900 leading-none">{value}</span>
+                                            <span className="text-[10px] text-slate-500 tracking-widest font-bold mt-1">{label}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="flex flex-col items-center gap-3 w-full sm:w-auto mx-auto sm:mx-0">
+                                <button
+                                    onClick={() => setShowDemo(true)}
+                                    className="relative h-20 w-20 flex items-center justify-center group"
+                                >
+                                    {/* Outer ping ring 1 */}
+                                    <span className="absolute inset-0 rounded-full bg-purple-500/30 animate-ping" style={{ animationDuration: '1.8s' }} />
+                                    {/* Outer ping ring 2 */}
+                                    <span className="absolute inset-[-8px] rounded-full bg-purple-500/15 animate-ping" style={{ animationDuration: '2.4s', animationDelay: '0.5s' }} />
+                                    {/* Rotating gradient border */}
+                                    <span className="absolute inset-0 rounded-full animate-spin" style={{ animationDuration: '3s', background: 'conic-gradient(from 0deg, #a855f7, #ec4899, #6366f1, #a855f7)', padding: '2px' }}>
+                                        <span className="block w-full h-full rounded-full bg-[#0f172a]" />
+                                    </span>
+                                    {/* Glow layer */}
+                                    <span className="absolute inset-0 rounded-full bg-gradient-to-tr from-purple-500/30 to-purple-500/30 blur-md animate-pulse" />
+                                    {/* Inner solid circle */}
+                                    <span className="relative z-10 h-14 w-14 rounded-full bg-gradient-to-tr from-purple-600 to-pink-600 flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform duration-300">
+                                        <Play className="h-6 w-6 text-white fill-white translate-x-0.5" />
+                                    </span>
+                                </button>
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Watch Intro Video</span>
+                            </div>
+                        </div>
+
+                        {/* Instructor Row */}
+                        <div className="flex items-center gap-3 pt-1">
+                            <div className="h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white text-base font-extrabold shadow-lg ring-1 ring-indigo-400/30">
+                                I
+                            </div>
+                            <div>
+                                <p className="text-xs font-semibold text-slate-900">
+                                    Taught by{" "}
+                                    <span className="text-indigo-600 hover:underline cursor-pointer">ITGuru Expert</span>
+                                </p>
+                                <p className="text-[10px] text-slate-500">Senior Industry Professional</p>
+                            </div>
+                        </div>
+
+                        {/* Actions at bottom left */}
+                        <div className="flex items-center gap-2 pt-4">
+                            <Button variant="ghost" size="sm" className="gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl px-4 py-5 border border-slate-200 bg-slate-50">
+                                <Share2 className="h-4 w-4" /> Share
+                            </Button>
+                            <Button variant="ghost" size="sm" className="gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl px-4 py-5 border border-slate-200 bg-slate-50">
+                                <Heart className="h-4 w-4" /> Wishlist
+                            </Button>
+                        </div>
+                    </div>
+
+                    {/* ─── Right: Desktop Enrollment Card (Compact Premium Dark) ─── */}
+                    <div className="hidden lg:block relative z-10 lg:pt-0">
+                        <div className="relative bg-[#0f172a]/95 backdrop-blur-xl text-white rounded-2xl p-6 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] border border-white/10 overflow-hidden group max-w-[330px] ml-auto">
+
+
+                            <div className="space-y-4">
+                                <div>
+                                    <p className="text-[14px] font-black tracking-[0.15em] mb-1.5 bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent uppercase flex justify-center mb-4 ">Self-Paced Learning</p>
+                                    <div className="flex items-baseline gap-2 flex-wrap">
+                                        <span className="text-3xl font-black font-inter text-white">₹{displayPrice}</span>
+                                        {discountPercent > 0 && (
+                                            <>
+                                                <span className="text-base text-slate-500 line-through font-medium">₹{originalPriceStr}</span>
+                                                <span className="text-xs font-black text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded-full border border-rose-400/20">
+                                                    {discountPercent}% OFF
+                                                </span>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <Button
+                                    onClick={() => router.push(`/enroll?courseId=${course.id}&price=${displayPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${originalSelfPaced}&discount=${discountPercent}&slug=${course.slug || ''}`)}
+                                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-black text-sm py-6 rounded-xl shadow-[0_10px_20px_-10px_rgba(99,102,241,0.4)] transition-all active:scale-[0.98] uppercase tracking-wider"
+                                >
+                                    Enroll Now
+                                </Button>
+
+                                <div className="pt-3 border-t border-white/5">
+                                    <ul className="space-y-2.5">
+                                        {[
+                                            { icon: Video, text: `${course.duration || "40"} hours high-quality videos` },
+                                            { icon: MonitorCloud, text: `${course.liveProjects || "2"} Hands-on projects` },
+                                            { icon: Download, text: `${course.assignments || "21"} Hands-on labs` },
+                                            { icon: Clock, text: "Lifetime LMS Access and 24x7 support" },
+                                            { icon: Smartphone, text: "Access on your computer or mobile" },
+                                            { icon: Award, text: "Get certificate on course completion" },
+                                        ].map((item, i) => (
+                                            <li key={i} className="flex items-center gap-2.5 text-xs text-slate-300 font-medium group/item">
+                                                <div className="flex-shrink-0 h-6 w-6 rounded-lg bg-white/5 flex items-center justify-center text-purple-400/80 group-hover/item:bg-purple-500/10 group-hover/item:text-purple-300 transition-colors">
+                                                    <item.icon className="h-3 w-3" />
+                                                </div>
+                                                <span className="text-xs font-medium leading-tight text-purple-200/90">{item.text}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                <Button
+                                    onClick={() => setIsFreeTrialOpen(true)}
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full border-white/20 text-white font-bold py-4  rounded-xl transition-all text-[13px] bg-transparent cursor-pointer"
+                                >
+                                    Get Free Trial
+                                </Button>
+
+
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ─── Mobile Enrollment Card (Premium Dark) ─── */}
+                    <div className="lg:hidden space-y-4">
+                        {/* Highlighted Offer Countdown Card — Mobile Banner (Only when active offer exists) */}
+                        {activeOffer && activeOffer.discountPercentage > 0 && (
+                            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm space-y-3 text-slate-800 relative overflow-hidden">
+                                <div className="space-y-1 text-center relative z-10">
+                                    <h5 className="text-xs font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent animate-pulse">
+                                        {activeOffer.message || "LIMITED PERIOD OFFER"}
+                                    </h5>
+                                </div>
+                                {activeOffer.toDate && (
+                                    <OfferCountdown toDate={activeOffer.toDate} variant="purple" />
+                                )}
+                                <Button
+                                    onClick={() => router.push(`/enroll?courseId=${course.id}&price=${displayPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${originalSelfPaced}&discount=${discountPercent}&slug=${course.slug || ''}`)}
+                                    className="w-full bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold text-sm py-5 rounded-xl shadow-lg shadow-purple-500/25 border-0 active:scale-95 transition-all cursor-pointer tracking-wider mt-3"
+                                >
+                                     Enroll Now
+                                </Button>
+                            </div>
+                        )}
+
+                        <div className="bg-[#0f172a]/90 backdrop-blur-lg text-white rounded-2xl p-6 shadow-2xl border border-white/10">
+                            <div className="flex items-baseline gap-2 mb-1 flex-wrap">
+                                <span className="text-3xl font-extrabold font-inter text-white">
+                                    ₹{displayPrice}
+                                </span>
+                                {discountPercent > 0 && (
+                                    <>
+                                        <span className="text-base text-slate-500 line-through">₹{originalPriceStr}</span>
+                                        <span className="text-sm font-bold text-pink-500">
+                                            {discountPercent}% OFF
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                            <div className="space-y-4 mt-4">
+                                <Button
+                                    onClick={() => router.push(`/enroll?courseId=${course.id}&price=${displayPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${originalSelfPaced}&discount=${discountPercent}&slug=${course.slug || ''}`)}
+                                    size="lg"
+                                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold text-base cursor-pointer"
+                                >
+                                    Enroll Now
+                                </Button>
+
+
+                                <div className="pt-3 border-t border-white/5">
+                                    <p className="text-xs font-bold uppercase tracking-wider mb-3 bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">This course includes</p>
+                                    <ul className="space-y-2.5">
+                                        {[
+                                            { icon: Video, text: `${course.duration || "40"} hours high-quality videos` },
+                                            { icon: MonitorCloud, text: `${course.liveProjects || "2"} Hands-on projects` },
+                                            { icon: Download, text: `${course.assignments || "21"} Hands-on labs` },
+                                            { icon: Clock, text: "Lifetime LMS Access and 24x7 support" },
+                                            { icon: Smartphone, text: "Access on your computer or mobile" },
+                                            { icon: Award, text: "Get certificate on course completion" },
+                                        ].map((item, i) => (
+                                            <li key={i} className="flex items-center gap-2.5 text-xs text-slate-300 font-medium group/item">
+                                                <div className="flex-shrink-0 h-6 w-6 rounded-lg bg-white/5 flex items-center justify-center text-purple-400/80 group-hover/item:bg-purple-500/10 group-hover/item:text-purple-300 transition-colors">
+                                                    <item.icon className="h-3 w-3" />
+                                                </div>
+                                                <span className="text-xs font-medium leading-tight text-purple-200/90">{item.text}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                <Button
+                                    onClick={() => setIsFreeTrialOpen(true)}
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full border-white/20 text-white font-bold py-4 rounded-xl transition-all text-[13px] bg-transparent cursor-pointer hover:bg-white/10 hover:text-white"
+                                >
+                                    Get Free Trial
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Demo Modal */}
+            <AnimatePresence>
+                {showDemo && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowDemo(false)}
+                            className="absolute inset-0 bg-black/90 backdrop-blur-sm"
+                        />
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.9 }}
+                            className="relative w-full max-w-4xl aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl"
+                        >
+                            <button
+                                onClick={() => setShowDemo(false)}
+                                className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 text-white rounded-full flex items-center justify-center z-10 transition-colors"
+                            >
+                                <X className="w-6 h-6" />
+                            </button>
+                            {getYouTubeId(course.youtubeDemo) ? (
+                                <iframe
+                                    className="w-full h-full"
+                                    src={`https://www.youtube.com/embed/${getYouTubeId(course.youtubeDemo)}?autoplay=1`}
+                                    title="YouTube video player"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                />
+                            ) : (
+                                <div className="w-full h-full flex flex-col items-center justify-center text-white p-8 text-center">
+                                    <Play className="w-20 h-20 text-indigo-500 mb-6" />
+                                    <h3 className="text-2xl font-bold">Demo Video Not Available</h3>
+                                    <p className="text-gray-400 mt-2">Please contact support for a live demonstration of {course.title}.</p>
+                                </div>
+                            )}
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+            <EnrollModal isOpen={showEnroll} onClose={() => setShowEnroll(false)} price={displayPrice} courseTitle={course.title} courseId={course.id} />
+
+            <LeadCaptureModal
+                isOpen={isFreeTrialOpen}
+                onOpenChange={setIsFreeTrialOpen}
+                title="Get Free Trial"
+                subtitle="Fill the form and our team will reach out to you"
+                buttonText="Get Free Trial"
+                source="free_trial_modal"
+                defaultCourseId={course.id}
+                defaultCourseName={course.title}
+                selfPaced={true}
+                livePrice={selfPacedDiscounted}
+            />
+        </section>
+    );
+}

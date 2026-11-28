@@ -1,0 +1,110 @@
+Old DB Courses + Blogs Migration Runbook
+========================================
+
+Goal
+----
+Copy old DB courses and blogs into the current DB without damaging current work.
+
+The migration script copies:
+- categories
+- courses
+- posts (blogs)
+
+It dynamically copies only columns that exist in both old and current DB.
+
+
+Safety Defaults
+---------------
+The script is dry-run by default.
+
+By default, existing rows in the current DB are not fully overwritten.
+Existing courses/posts are only reactivated where possible:
+- status = active, if the table has a status column
+- deleted_at = NULL, if the table has deleted_at
+
+Full overwrite of existing rows happens only if explicitly enabled:
+
+MIGRATION_UPDATE_EXISTING=true
+
+
+Environment Variables
+---------------------
+Current DB uses the existing env:
+
+MYSQL_HOST=
+MYSQL_PORT=
+MYSQL_USER=
+MYSQL_PASSWORD=
+MYSQL_DATABASE=
+
+Add old DB env values:
+
+OLD_MYSQL_HOST=
+OLD_MYSQL_PORT=3306
+OLD_MYSQL_USER=
+OLD_MYSQL_PASSWORD=
+OLD_MYSQL_DATABASE=
+
+
+Dry Run
+-------
+Run this first. It does not write anything.
+
+Ubuntu:
+
+MIGRATION_DRY_RUN=true node scripts/migrate-old-content.js
+
+Windows PowerShell:
+
+$env:MIGRATION_DRY_RUN="true"; node scripts/migrate-old-content.js
+
+
+Apply Migration Safely
+----------------------
+This inserts missing rows and reactivates existing rows where safe.
+It does not fully overwrite existing current DB rows.
+
+Ubuntu:
+
+MIGRATION_DRY_RUN=false node scripts/migrate-old-content.js
+
+Windows PowerShell:
+
+$env:MIGRATION_DRY_RUN="false"; node scripts/migrate-old-content.js
+
+
+Apply With Full Existing Row Updates
+------------------------------------
+Use this only if you intentionally want old DB values to overwrite matching current rows.
+
+Ubuntu:
+
+MIGRATION_DRY_RUN=false MIGRATION_UPDATE_EXISTING=true node scripts/migrate-old-content.js
+
+Windows PowerShell:
+
+$env:MIGRATION_DRY_RUN="false"; $env:MIGRATION_UPDATE_EXISTING="true"; node scripts/migrate-old-content.js
+
+
+Post-Migration Checks
+---------------------
+Run these SQL checks:
+
+SELECT COUNT(*) FROM courses WHERE deleted_at IS NULL;
+SELECT COUNT(*) FROM courses WHERE status = 'active' AND deleted_at IS NULL;
+SELECT COUNT(*) FROM posts WHERE deleted_at IS NULL;
+
+Sample public API checks:
+
+GET /api/v1/public/courses?page=1&limit=12
+GET /api/v1/public/blogs?page=1&limit=12
+
+
+Important Notes
+---------------
+- Take a DB backup before applying.
+- Run dry-run first and review inserted/updated/skipped counts.
+- If old DB is on a remote server, ensure firewall allows MySQL connection from this machine/server.
+- If old and current schemas differ, only shared columns are copied.
+- Related tables like course_sections, course_reviews, course_offers, and SEO records are not copied by this script yet.
+

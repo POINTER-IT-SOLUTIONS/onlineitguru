@@ -1,0 +1,403 @@
+Payment Integration + User CRUD API Handoff
+===========================================
+
+Base URL
+--------
+Development:
+http://localhost:3000
+
+Production/UAT:
+Use the deployed API domain.
+
+
+1. Guest Checkout / ICICI Payment
+---------------------------------
+
+Flow Summary
+------------
+1. Guest opens a course page.
+2. Guest submits name, email, phone, courseId, and priceType.
+3. API creates a local payment attempt and calls ICICI PG.
+4. API returns ICICI paymentUrl.
+5. UI redirects browser to paymentUrl.
+6. ICICI posts payment result to backend callback URL.
+7. If callback is successful and secure hash verifies:
+   - API creates/reuses a user by email.
+   - API maps the user to the purchased course in course_enrollments.
+   - Payment status becomes paid.
+8. UI can ask user to complete profile/set password.
+9. User logs in and sees enrolled courses.
+
+
+Initiate ICICI Payment
+----------------------
+POST /api/v1/payments/icici/initiate
+Auth: Public, no login required
+
+Request:
+{
+  "courseId": "b47977f0-68d6-403b-a851-687b8c776732",
+  "priceType": "self_paced",
+  "name": "Rahul Sharma",
+  "email": "rahul@example.com",
+  "phone": "9090909090"
+}
+
+priceType values:
+- self_paced: uses courses.price
+- live_online: uses courses.live_price
+
+Success Response:
+{
+  "success": true,
+  "data": {
+    "payment": {
+      "id": "payment-id",
+      "userId": null,
+      "userName": "Rahul Sharma",
+      "userEmail": "rahul@example.com",
+      "userPhone": "9090909090",
+      "courseId": "course-id",
+      "courseTitle": "Python Online Course",
+      "courseSlug": "python-online-course",
+      "merchantTxnNo": "OIGMQ8WOYI7B194FB",
+      "gateway": "icici",
+      "amount": "9500.00",
+      "currencyCode": "356",
+      "status": "redirect_pending",
+      "gatewayTxnId": null,
+      "gatewayPaymentId": null,
+      "paymentMode": null,
+      "paymentInstrument": null,
+      "secureHashVerified": false,
+      "failureReason": null,
+      "paidAt": null,
+      "createdAt": "2026-06-11T..."
+    },
+    "paymentUrl": "https://pgpayuat.icicibank.com/tsp/pg/api/v2/authRedirect?tranCtx=...",
+    "merchantTxnNo": "OIGMQ8WOYI7B194FB",
+    "course": {
+      "id": "course-id",
+      "title": "Python Online Course",
+      "slug": "python-online-course"
+    }
+  }
+}
+
+UI Action:
+Redirect browser to data.paymentUrl.
+
+
+ICICI Payment Callback
+----------------------
+POST /api/v1/payments/icici/callback
+GET  /api/v1/payments/icici/callback
+Auth: Public endpoint for ICICI PG
+
+UI normally does not call this endpoint directly.
+ICICI redirects/posts payment result here after payment.
+
+Backend behavior:
+- Verifies ICICI secureHash.
+- Marks payment paid/failed.
+- Creates/reuses user by payment customer_email only when payment succeeds.
+- Creates course enrollment only when payment succeeds.
+- Redirects to configured success/failure URL if configured in .env.
+
+
+Get Payment Status
+------------------
+GET /api/v1/payments/:id
+Auth: Public
+
+Response:
+{
+  "success": true,
+  "data": {
+    "id": "payment-id",
+    "userId": "user-id-or-null",
+    "userName": "Rahul Sharma",
+    "userEmail": "rahul@example.com",
+    "userPhone": "9090909090",
+    "courseId": "course-id",
+    "courseTitle": "Python Online Course",
+    "courseSlug": "python-online-course",
+    "merchantTxnNo": "OIGMQ8WOYI7B194FB",
+    "gateway": "icici",
+    "amount": "9500.00",
+    "currencyCode": "356",
+    "status": "paid",
+    "gatewayTxnId": "7700201519046",
+    "gatewayPaymentId": "815122124015",
+    "paymentMode": "UPI",
+    "paymentInstrument": "9552012231@upi",
+    "secureHashVerified": true,
+    "failureReason": null,
+    "paidAt": "2026-06-11T..."
+  }
+}
+
+Possible status values:
+- initiated
+- redirect_pending
+- initiate_failed
+- paid
+- failed
+
+
+Check ICICI Status Manually
+---------------------------
+POST /api/v1/payments/icici/status/:merchantTxnNo
+Auth: Public currently
+
+Example:
+POST /api/v1/payments/icici/status/OIGMQ8WOYI7B194FB
+
+Use this for support/retry/status reconciliation.
+
+
+Complete Paid User Profile / Set Password
+-----------------------------------------
+POST /api/v1/payments/:id/complete-profile
+Auth: Public
+
+Use after successful payment. The email must match the paid payment email.
+
+Request:
+{
+  "email": "rahul@example.com",
+  "name": "Rahul Sharma",
+  "firstName": "Rahul",
+  "lastName": "Sharma",
+  "phone": "9090909090",
+  "password": "StrongPass123"
+}
+
+Required:
+- email
+- password
+
+Optional:
+- name
+- firstName
+- lastName
+- phone
+
+Success Response:
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "user-id",
+      "name": "Rahul Sharma",
+      "firstName": "Rahul",
+      "lastName": "Sharma",
+      "status": "active",
+      "email": "rahul@example.com",
+      "phone": "9090909090",
+      "roles": ["user"]
+    },
+    "payment": {
+      "id": "payment-id",
+      "status": "paid",
+      "userId": "user-id"
+    }
+  }
+}
+
+
+2. User Login + Enrolled Courses
+--------------------------------
+
+User Login
+----------
+POST /api/v1/auth/user/login
+Auth: Public
+
+Request:
+{
+  "email": "rahul@example.com",
+  "password": "StrongPass123"
+}
+
+Success Response:
+{
+  "success": true,
+  "data": {
+    "token": "jwt-token",
+    "user": {
+      "id": "user-id",
+      "name": "Rahul Sharma",
+      "email": "rahul@example.com",
+      "roles": ["user"]
+    }
+  }
+}
+
+UI should store token and send:
+Authorization: Bearer <token>
+
+
+Get Logged-In User Profile
+--------------------------
+GET /api/v1/auth/me
+Auth: Bearer token required
+
+Response:
+{
+  "success": true,
+  "data": {
+    "id": "user-id",
+    "name": "Rahul Sharma",
+    "email": "rahul@example.com",
+    "roles": ["user"]
+  }
+}
+
+
+Get My Enrolled Courses
+-----------------------
+GET /api/v1/auth/me/enrollments
+Auth: Bearer token required
+
+Response:
+{
+  "success": true,
+  "count": 1,
+  "data": [
+    {
+      "id": "enrollment-id",
+      "userId": "user-id",
+      "courseId": "course-id",
+      "paymentId": "payment-id",
+      "status": "active",
+      "enrolledAt": "2026-06-11T...",
+      "course": {
+        "id": "course-id",
+        "title": "Python Online Course",
+        "slug": "python-online-course",
+        "subtitle": "Course subtitle",
+        "description": "Course description",
+        "previewImage": "image-url",
+        "duration": "40 hours",
+        "trainingFormat": "online"
+      },
+      "payment": {
+        "amount": "9500.00",
+        "currencyCode": "356",
+        "merchantTxnNo": "OIGMQ8WOYI7B194FB",
+        "gatewayTxnId": "7700201519046"
+      }
+    }
+  ]
+}
+
+
+3. Admin User CRUD
+------------------
+
+All admin user CRUD APIs require:
+Authorization: Bearer <admin-token>
+
+Admin Login
+-----------
+POST /api/v1/auth/admin/login
+Auth: Public
+
+Request:
+{
+  "email": "admin@onlineitguru.com",
+  "password": "password"
+}
+
+
+List Users
+----------
+GET /api/v1/admin/users
+Auth: Admin bearer token
+
+
+Get User By ID
+--------------
+GET /api/v1/admin/users/:id
+Auth: Admin bearer token
+
+
+Create User
+-----------
+POST /api/v1/admin/users
+Auth: Admin bearer token
+
+Request:
+{
+  "name": "Rahul Sharma",
+  "firstName": "Rahul",
+  "lastName": "Sharma",
+  "email": "rahul@example.com",
+  "password": "StrongPass123",
+  "phone": "9090909090",
+  "status": "active",
+  "role": "user"
+}
+
+role values:
+- admin
+- user
+- content_creator
+
+
+Update User
+-----------
+PATCH /api/v1/admin/users/:id
+Auth: Admin bearer token
+
+Request:
+{
+  "name": "Rahul S",
+  "phone": "9999999999",
+  "status": "active",
+  "role": "user"
+}
+
+All fields are optional, but at least one field is required.
+
+
+Delete User
+-----------
+DELETE /api/v1/admin/users/:id
+Auth: Admin bearer token
+
+Behavior:
+Soft deletes the user.
+
+
+4. Frontend Notes
+-----------------
+
+Guest checkout:
+- Do not require login before payment.
+- Use /api/v1/payments/icici/initiate.
+- Redirect to paymentUrl.
+- After gateway returns, poll/get /api/v1/payments/:id if needed.
+- If status is paid, show profile/password completion form.
+- Submit /api/v1/payments/:id/complete-profile.
+- Then ask user to login with /api/v1/auth/user/login.
+
+Student dashboard:
+- Use /api/v1/auth/me/enrollments to show purchased courses.
+
+Admin:
+- Use /api/v1/admin/users for user management.
+
+
+5. Environment Notes
+--------------------
+
+ICICI callback return URL is controlled by:
+ICICI_PG_RETURN_URL
+
+For UAT/prod, this must be a public backend URL, not localhost.
+
+Example:
+ICICI_PG_RETURN_URL=https://api.onlineitguru.com/api/v1/payments/icici/callback
+

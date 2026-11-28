@@ -1,0 +1,12 @@
+# OnlineITGuru
+
+> Best online course provider in the world. Learn in-demand IT skills from top industry experts.
+
+## Key Sections
+
+- [Home Page](https://onlineitguru.com/) - Main landing page with featured courses, expert trainers, placement modules, and contact information.
+- [Courses](https://onlineitguru.com/courses) - Full list of online courses, including AI, Cloud Computing, DevOps, and Data Science.
+- [Blog](https://onlineitguru.com/blog) - Latest articles, career guides, and tutorials.
+- [Tutorials](https://onlineitguru.com/tutorials) - Free learning tutorials for various technology tracks.
+- [Interview Questions](https://onlineitguru.com/interview-questions) - Frequently asked interview questions categorized by topics.
+- [Contact Us](https://onlineitguru.com/contact) - Get in touch with our team for inquiries and free demos.
