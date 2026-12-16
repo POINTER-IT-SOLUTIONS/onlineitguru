@@ -27,27 +27,104 @@ function mapUserColumns(user) {
   };
 }
 
-async function findAll() {
-  const rows = await query(
+async function findAll({ page, limit, search, sortBy, sortOrder } = {}) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 15));
+  const offset = (safePage - 1) * safeLimit;
+
+  const whereClauses = ['u.deleted_at IS NULL'];
+  const params = [];
+
+  if (search && String(search).trim()) {
+    const like = `%${String(search).trim()}%`;
+    whereClauses.push('(u.name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)');
+    params.push(like, like, like);
+  }
+
+  const whereSql = whereClauses.join(' AND ');
+
+  const allowedSortCols = {
+    createdAt: 'u.created_at',
+    created_at: 'u.created_at',
+    updatedAt: 'u.updated_at',
+    name: 'u.name',
+    email: 'u.email',
+    id: 'u.id'
+  };
+  const orderCol = allowedSortCols[sortBy] || 'u.created_at';
+  const orderDir = String(sortOrder || 'DESC').toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+  const countRows = await query(
+    `SELECT COUNT(*) AS total FROM users u WHERE ${whereSql}`,
+    params
+  );
+  const total = Number(countRows[0]?.total || 0);
+
+  const userRows = await query(
     `SELECT u.id, u.name, u.first_name, u.middle_name, u.last_name, u.status,
-            u.email, u.phone, u.avatar, u.social_id, u.social_type, u.linkedin_url, u.email_verified_at, u.created_at, u.updated_at,
-            GROUP_CONCAT(DISTINCT r.name ORDER BY r.name SEPARATOR ',') AS roles
+            u.email, u.phone, u.avatar, u.social_id, u.social_type, u.linkedin_url,
+            u.email_verified_at, u.created_at, u.updated_at
      FROM users u
-     LEFT JOIN user_roles ur
-       ON ur.user_id = u.id
-      AND ur.deleted_at IS NULL
-      AND (ur.is_deleted IS NULL OR ur.is_deleted = 0)
-     LEFT JOIN roles r
+     WHERE ${whereSql}
+     ORDER BY ${orderCol} ${orderDir}
+     LIMIT ? OFFSET ?`,
+    [...params, safeLimit, offset]
+  );
+
+  if (userRows.length === 0) {
+    return {
+      items: [],
+      pagination: {
+        total,
+        page: safePage,
+        limit: safeLimit,
+        totalPages: Math.max(1, Math.ceil(total / safeLimit))
+      }
+    };
+  }
+
+  const userIds = userRows.map((u) => u.id);
+  const placeholders = userIds.map(() => '?').join(',');
+  const roleRows = await query(
+    `SELECT ur.user_id, r.name AS role_name
+     FROM user_roles ur
+     INNER JOIN roles r
        ON r.id = ur.role_id
       AND r.deleted_at IS NULL
       AND (r.is_deleted IS NULL OR r.is_deleted = 0)
-     WHERE u.deleted_at IS NULL
-     GROUP BY u.id, u.name, u.first_name, u.middle_name, u.last_name, u.status,
-              u.email, u.phone, u.avatar, u.social_id, u.social_type, u.linkedin_url, u.email_verified_at, u.created_at, u.updated_at
-     ORDER BY id ASC`
+     WHERE ur.user_id IN (${placeholders})
+       AND ur.deleted_at IS NULL
+       AND (ur.is_deleted IS NULL OR ur.is_deleted = 0)`,
+    userIds
   );
 
-  return rows.map(mapUserColumns);
+  const rolesByUserId = new Map();
+  for (const row of roleRows) {
+    if (!rolesByUserId.has(row.user_id)) {
+      rolesByUserId.set(row.user_id, []);
+    }
+    const list = rolesByUserId.get(row.user_id);
+    if (row.role_name && !list.includes(row.role_name)) {
+      list.push(row.role_name);
+    }
+  }
+
+  const items = userRows.map((u) =>
+    mapUserColumns({
+      ...u,
+      roles: (rolesByUserId.get(u.id) || []).join(',')
+    })
+  );
+
+  return {
+    items,
+    pagination: {
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit))
+    }
+  };
 }
 
 async function findById(id) {

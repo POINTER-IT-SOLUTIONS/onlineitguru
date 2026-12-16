@@ -50,7 +50,8 @@ export function isJwtExpired(token: string): boolean {
 const setAuthToken = (token: string) => {
     if (typeof window !== 'undefined') {
         localStorage.setItem(TOKEN_KEY, token);
-        document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=86400; SameSite=Lax`;
+        // Encode so JWT characters never break cookie parsing (middleware auth)
+        document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
     }
 };
 
@@ -60,6 +61,30 @@ const removeAuthToken = () => {
         document.cookie = `${TOKEN_KEY}=; path=/; max-age=0; SameSite=Lax`;
     }
 };
+
+/** Sync-write zustand persist so a hard navigation right after login still sees `user`. */
+function flushPersistedUser(user: UserResponse | null) {
+    if (typeof window === 'undefined') return;
+    try {
+        const storageKey = 'oit_auth_storage';
+        let parsed: { state?: Record<string, unknown>; version?: number } = {};
+        try {
+            parsed = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
+        } catch {
+            parsed = {};
+        }
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify({
+                ...parsed,
+                state: { ...(parsed.state || {}), user },
+                version: parsed.version ?? 0,
+            })
+        );
+    } catch {
+        // ignore storage failures
+    }
+}
 
 
 export const useAuthStore = create<AuthState>()(
@@ -125,7 +150,8 @@ export const useAuthStore = create<AuthState>()(
             if (response.success && response.data) {
                 const { user, token } = response.data;
                 setAuthToken(token);
-                set({ user: user, isLoading: false });
+                set({ user: user, isLoading: false, hasHydrated: true });
+                flushPersistedUser(user);
                 return { success: true, message: response.message };
             }
             throw new Error(response.message || 'Admin login failed');
@@ -212,22 +238,33 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
             setAuthToken(token);
-            const response = await fetchCurrentUser();
+            const response = await fetchCurrentUser({ skipUnauthorizedHandler: true });
             if (response.success && response.data) {
                 const user = (response.data as any).user || response.data;
-                set({ user: user, isLoading: false });
+                set({ user: user, isLoading: false, hasHydrated: true });
+                flushPersistedUser(user);
                 return { success: true, message: response.message };
             }
             throw new Error(response.message || 'Failed to fetch profile with token');
         } catch (error: any) {
-            removeAuthToken();
+            const isUnauthorized =
+                axios.isAxiosError(error) && error.response?.status === 401;
+            // Only wipe the session on a confirmed 401 — keep token on network blips
+            if (isUnauthorized) {
+                removeAuthToken();
+                set({ user: null, error: null, isLoading: false });
+            } else {
+                set({ isLoading: false });
+            }
             let message = 'An unexpected error occurred during token login';
             if (axios.isAxiosError(error) && error.response) {
                 message = error.response.data?.message || message;
             } else if (error instanceof Error) {
                 message = error.message;
             }
-            set({ user: null, error: message, isLoading: false });
+            if (isUnauthorized) {
+                set({ error: message });
+            }
             return { success: false, message };
         }
     },
@@ -311,6 +348,16 @@ export const useAuthStore = create<AuthState>()(
     logout: () => {
         removeAuthToken();
         set({ user: null, error: null });
+        // Sync-clear persist so a quick hop to the public site cannot revive the old user
+        flushPersistedUser(null);
+        // Drop visitor chat identity so a prior admin session never becomes the "visitor"
+        if (typeof window !== 'undefined') {
+            try {
+                sessionStorage.removeItem('oit_chat_session_id');
+            } catch {
+                // ignore
+            }
+        }
     }
         }),
         {

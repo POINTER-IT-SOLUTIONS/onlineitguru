@@ -32,6 +32,14 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "onlineitguru.com",
+      },
+      {
+        protocol: "https",
+        hostname: "www.onlineitguru.com",
+      },
+      {
+        protocol: "https",
         hostname: "*.licdn.com",
       },
       {

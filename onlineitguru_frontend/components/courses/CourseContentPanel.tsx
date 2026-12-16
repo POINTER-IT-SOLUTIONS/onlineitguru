@@ -320,7 +320,7 @@ export default function CourseContentPanel({ course, sections, }: Props) {
             </div>
 
             {/* Mobile bottom tab bar */}
-            <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 shadow-2xl px-3 py-2 flex items-center justify-center">
+            <div className="lg:hidden fixed bottom-12 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 shadow-2xl px-3 py-2 flex items-center justify-center">
                 <div className="flex items-center overflow-x-auto no-scrollbar gap-1 min-w-0 flex-1 justify-around py-0.5">
                     {navItems.map(({ id, label, icon: Icon }) => {
                         const active = activeId === id;

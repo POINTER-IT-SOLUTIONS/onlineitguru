@@ -685,6 +685,14 @@ function escapeHtml(value) {
 }
 
 function buildEnquiryEmail(payload) {
+  const custom = payload.customValues && typeof payload.customValues === 'object' ? payload.customValues : {};
+  const exploredCourses = Array.isArray(custom.exploredCourses) && custom.exploredCourses.length
+    ? custom.exploredCourses.join(', ')
+    : null;
+  const pageContext = custom.currentPagePath
+    ? `${custom.currentPageTitle ? `${custom.currentPageTitle} ` : ''}(${custom.currentPagePath})`
+    : null;
+
   const rows = [
     ['Name', payload.name],
     ['Email', payload.email],
@@ -695,6 +703,8 @@ function buildEnquiryEmail(payload) {
     ['Course', payload.course || '-'],
     ['Self Paced', payload.selfPaced === undefined ? '-' : (payload.selfPaced ? 'Yes' : 'No')],
     ['Live Price', payload.livePrice === undefined || payload.livePrice === null ? '-' : payload.livePrice],
+    ['Current Page', pageContext || '-'],
+    ['Explored Courses', exploredCourses || '-'],
     ['Message', payload.message || '-'],
     ['Source', payload.source || 'free_trial_modal']
   ];
@@ -714,6 +724,9 @@ function buildEnquiryEmail(payload) {
 }
 
 async function createEnquiry(payload) {
+  const incomingCustom =
+    payload.customValues && typeof payload.customValues === 'object' ? payload.customValues : {};
+
   const lead = await publicRepository.createLead({
     person: payload.name,
     email: payload.email,
@@ -725,6 +738,7 @@ async function createEnquiry(payload) {
     selfPaced: payload.selfPaced,
     livePrice: payload.livePrice,
     message: JSON.stringify({
+      ...incomingCustom,
       message: payload.message || null,
       country: payload.country || null,
       countryCode: payload.countryCode || null,

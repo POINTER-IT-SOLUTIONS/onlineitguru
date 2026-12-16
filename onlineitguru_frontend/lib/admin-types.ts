@@ -10,6 +10,7 @@ export interface UserItem {
     lastName?: string;
     email: string;
     phone?: string;
+    avatar?: string | null;
     status: string;
     roles: string[];
     role?: string;
@@ -24,6 +25,7 @@ export interface CreateUserData {
     email: string;
     password?: string;
     phone?: string;
+    avatar?: string;
     status?: string;
     role?: string;
 }
@@ -401,4 +403,87 @@ export interface TrainerItem {
     status?: 'active' | 'inactive';
     createdAt?: string;
     updatedAt?: string;
+}
+
+export type LiveChatStatus = 'ai_active' | 'waiting_for_agent' | 'human_active' | 'closed';
+
+export interface LiveChatSession {
+    id: string;
+    visitorSessionId: string;
+    visitorName?: string | null;
+    visitorEmail?: string | null;
+    visitorPhone?: string | null;
+    pagePath?: string | null;
+    courseSlug?: string | null;
+    courseTitle?: string | null;
+    status: LiveChatStatus;
+    assignedAdminId?: string | null;
+    assignedAdminName?: string | null;
+    unreadForAdmin: number;
+    idleNudgeSentAt?: string | null;
+    detailsRequestedAt?: string | null;
+    lastMessagePreview?: string | null;
+    lastMessageAt: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface LiveChatMessage {
+    id: number;
+    sessionId: string;
+    senderType: 'visitor' | 'ai' | 'agent' | 'system';
+    senderId?: string | null;
+    senderName?: string | null;
+    content: string;
+    createdAt: string;
+}
+
+export interface LiveChatSummary {
+    totalUnread: number;
+    openCount: number;
+    aiActiveCount: number;
+    waitingCount: number;
+    humanActiveCount: number;
+    latestActivityAt: string | null;
+    latestSession: {
+        id: string;
+        visitorName?: string | null;
+        courseTitle?: string | null;
+        lastMessagePreview?: string | null;
+        lastMessageAt: string;
+    } | null;
+}
+
+export interface LiveChatCourseBatch {
+    id: string;
+    name: string;
+    startDate?: string | null;
+    endDate?: string | null;
+    timing?: string | null;
+    timezone?: string | null;
+    description?: string | null;
+}
+
+export interface LiveChatCourseLookupItem {
+    id: string;
+    title: string;
+    slug: string;
+    subtitle?: string | null;
+    categoryTitle?: string | null;
+    duration?: string | null;
+    liveProjects?: string | null;
+    trainingFormat?: string | null;
+    price?: number | null;
+    priceOffer?: number | null;
+    priceDiscountPct?: number | null;
+    livePrice?: number | null;
+    livePriceOffer?: number | null;
+    liveDiscountPct?: number | null;
+    rating?: number | null;
+    totalLearners?: number | null;
+    resources?: string | null;
+    assignments?: string | null;
+    courseType?: string | null;
+    modules: string[];
+    upcomingBatches: LiveChatCourseBatch[];
 }

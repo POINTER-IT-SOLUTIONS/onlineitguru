@@ -599,6 +599,7 @@ export default function Navbar() {
                                                     alt={user.name}
                                                     width={36}
                                                     height={36}
+                                                    unoptimized={String((user as any).avatar).startsWith("http")}
                                                     className="rounded-full object-cover border border-white/20"
                                                 />
                                             ) : (
@@ -620,6 +621,7 @@ export default function Navbar() {
                                                             alt={user.name}
                                                             width={40}
                                                             height={40}
+                                                            unoptimized={String((user as any).avatar).startsWith("http")}
                                                             className="rounded-full object-cover"
                                                         />
                                                     ) : (
@@ -807,6 +809,7 @@ export default function Navbar() {
                                                 alt={user.name}
                                                 width={36}
                                                 height={36}
+                                                unoptimized={String((user as any).avatar).startsWith("http")}
                                                 className="rounded-full object-cover border border-white/20"
                                             />
                                         ) : (

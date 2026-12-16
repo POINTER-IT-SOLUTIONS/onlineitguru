@@ -32,11 +32,19 @@ axiosClient.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
-            console.error('[axiosClient] 401 Unauthorized – clearing local token and session.');
+            // Callers like loginWithToken handle their own cleanup
+            if (error.config?.skipUnauthorizedHandler) {
+                return Promise.reject(error);
+            }
+            console.warn('[axiosClient] 401 Unauthorized – clearing local token and session.');
             if (typeof window !== 'undefined') {
                 const tokenKey = process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? 'oit_auth_token';
                 localStorage.removeItem(tokenKey);
                 document.cookie = `${tokenKey}=; path=/; max-age=0; SameSite=Lax`;
+                // Also clear legacy unencoded cookie name if different
+                if (tokenKey !== 'oit_auth_token') {
+                    document.cookie = `oit_auth_token=; path=/; max-age=0; SameSite=Lax`;
+                }
             }
             if (onUnauthorized) {
                 onUnauthorized();

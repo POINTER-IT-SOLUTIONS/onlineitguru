@@ -7,6 +7,8 @@ import Footer from "./Footer";
 import QueryWidget from "./QueryWidget";
 import GlobalAnnouncementBar from "./GlobalAnnouncementBar";
 import { useAuthStore, isJwtExpired } from "@/store/auth-store";
+import { useHomeStore } from "@/store/homeStore";
+import { captureUtmContext, inferPageType, recordPageVisit } from "@/lib/page-tracker";
 
 export default function AppWrapper({
     children,
@@ -16,12 +18,73 @@ export default function AppWrapper({
     isBannerDismissed: boolean;
 }) {
     const pathname = usePathname();
+    const courseDetail = useHomeStore((s) => s.courseDetail);
+    const activeResource = useHomeStore((s) => s.activeResource);
 
-    // Validate session on application load
     useEffect(() => {
+        captureUtmContext();
+    }, []);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const isCoursePage = Boolean(
+            courseDetail &&
+                (pathname === `/${courseDetail.slug}` ||
+                    pathname === `/courses/${courseDetail.slug}` ||
+                    pathname === `/course/${courseDetail.slug}`)
+        );
+        const isResourcePage = Boolean(
+            activeResource &&
+                (pathname === `/blog/${activeResource.slug}` ||
+                    pathname === `/blogs/${activeResource.slug}` ||
+                    pathname === `/tutorials/${activeResource.slug}` ||
+                    pathname === `/tutorial/${activeResource.slug}` ||
+                    pathname === `/interview-questions/${activeResource.slug}` ||
+                    pathname === `/interview-question/${activeResource.slug}`)
+        );
+
+        const rawDocTitle =
+            typeof document !== "undefined" && document.title
+                ? document.title.split("|")[0].trim()
+                : "";
+
+        recordPageVisit({
+            path: pathname,
+            title: isCoursePage
+                ? courseDetail?.title || rawDocTitle
+                : isResourcePage
+                  ? activeResource?.title || rawDocTitle
+                  : rawDocTitle || pathname,
+            pageType: isCoursePage
+                ? "course"
+                : isResourcePage &&
+                    (activeResource?.type === "blog" ||
+                        activeResource?.type === "tutorial" ||
+                        activeResource?.type === "interview-question")
+                  ? activeResource.type
+                  : inferPageType(pathname),
+            courseTitle: isCoursePage ? courseDetail?.title : undefined,
+            courseSlug: isCoursePage ? courseDetail?.slug : undefined,
+            livePrice: isCoursePage ? courseDetail?.livePrice : undefined,
+        });
+    }, [pathname, courseDetail, activeResource]);
+
+    // Validate session once on load (skip auth pages to avoid race clearing a fresh login)
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const path = window.location.pathname || "";
+        const onAuthPage =
+            path.startsWith("/login") ||
+            path.startsWith("/signup") ||
+            path.startsWith("/admin-login") ||
+            path.startsWith("/forgot-password");
+        // Admin layout owns its own token bootstrap (avoids competing /auth/me clears)
+        const onAdminApp = path === "/admin" || path.startsWith("/admin/");
+        if (onAuthPage || onAdminApp) return;
+
         const checkAuth = async () => {
-            const tokenKey = process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? 'oit_auth_token';
-            const token = typeof window !== 'undefined' ? localStorage.getItem(tokenKey) : null;
+            const tokenKey = process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? "oit_auth_token";
+            const token = localStorage.getItem(tokenKey);
             const { user, logout, loginWithToken } = useAuthStore.getState();
 
             if (token) {
@@ -29,12 +92,10 @@ export default function AppWrapper({
                     console.warn("[AppWrapper] Token expired. Logging out.");
                     logout();
                 } else {
-                    // Token is valid, verify it with backend and refresh profile
                     console.log("[AppWrapper] Verifying token and refreshing profile on app load...");
                     await loginWithToken(token);
                 }
             } else if (user) {
-                // If there's a cached user but no token, clear the user
                 console.warn("[AppWrapper] No token found but cached user exists. Logging out.");
                 logout();
             }
@@ -92,7 +153,11 @@ export default function AppWrapper({
             )}
             <main>{children}</main>
             {!isAdminPath && !isCheckoutPath && <QueryWidget />}
-            {!isAdminPath && !isAuthPath && <Footer />}
+            {!isAdminPath && !isAuthPath && (
+                <div className={!isCheckoutPath ? "pb-12" : undefined}>
+                    <Footer />
+                </div>
+            )}
         </>
     );
 }

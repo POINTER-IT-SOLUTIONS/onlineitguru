@@ -1,4 +1,5 @@
 const publicService = require('../services/public.service');
+const publicChatService = require('../services/public-chat.service');
 const asyncHandler = require('../utils/async-handler');
 const { generatePresignedUrl } = require('../utils/s3');
 const AppError = require('../utils/app-error');
@@ -91,6 +92,27 @@ const createEnquiry = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data });
 });
 
+const chatWithAdvisor = asyncHandler(async (req, res) => {
+  const clientKey = req.body.sessionId || req.ip || 'anonymous';
+  const data = await publicChatService.chatWithAdvisor(req.body, clientKey);
+  res.status(200).json({ success: true, data });
+});
+
+const openChatSession = asyncHandler(async (req, res) => {
+  const data = await publicChatService.openChatSession(req.body);
+  res.status(200).json({ success: true, data });
+});
+
+const getVisitorChatMessages = asyncHandler(async (req, res) => {
+  const data = await publicChatService.getVisitorChatMessages(req.params.sessionId, req.query.after);
+  res.status(200).json({ success: true, data });
+});
+
+const listChatAdvisors = asyncHandler(async (_req, res) => {
+  const data = await publicChatService.listAdvisorAvatars();
+  res.status(200).json({ success: true, data });
+});
+
 const createCourseReview = asyncHandler(async (req, res) => {
   const data = await publicService.createReview(req.user.id, req.user.name, req.body);
   res.status(201).json({ success: true, data });
@@ -145,6 +167,10 @@ module.exports = {
   getSeoData,
   createLead,
   createEnquiry,
+  chatWithAdvisor,
+  openChatSession,
+  getVisitorChatMessages,
+  listChatAdvisors,
   createCourseReview,
   getPresignedUploadUrl,
   extractLinkedinPhotoHandler

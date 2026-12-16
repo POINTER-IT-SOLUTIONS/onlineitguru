@@ -8,6 +8,10 @@ const trainerController = require('../controllers/trainer.controller');
 const validateRequest = require('../middlewares/validate-request');
 const authenticate = require('../middlewares/authenticate');
 const {
+  chatMessagesQuerySchema,
+  chatOpenSchema,
+  chatSchema,
+  chatVisitorSessionParamSchema,
   contentListQuerySchema,
   courseListQuerySchema,
   courseSectionsQuerySchema,
@@ -89,6 +93,15 @@ router.get('/pages', publicController.listPages);
 router.get('/pages/:slug', validateRequest(pageSlugParamSchema, 'params'), publicController.getPageBySlug);
 router.post('/leads', validateRequest(leadSchema), publicController.createLead);
 router.post('/enquiries', validateRequest(enquirySchema), publicController.createEnquiry);
+router.post('/chat', validateRequest(chatSchema), publicController.chatWithAdvisor);
+router.post('/chat/open', validateRequest(chatOpenSchema), publicController.openChatSession);
+router.get('/chat/advisors', publicController.listChatAdvisors);
+router.get(
+  '/chat/:sessionId/messages',
+  validateRequest(chatVisitorSessionParamSchema, 'params'),
+  validateRequest(chatMessagesQuerySchema, 'query'),
+  publicController.getVisitorChatMessages
+);
 router.post('/reviews', authenticate, publicController.createCourseReview);
 router.get('/upload-url', authenticate, publicController.getPresignedUploadUrl);
 router.all('/extract-linkedin-photo', publicController.extractLinkedinPhotoHandler);

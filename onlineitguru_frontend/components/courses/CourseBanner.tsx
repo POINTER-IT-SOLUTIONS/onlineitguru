@@ -389,6 +389,10 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                     </div>
                                 </div>
 
+                                {activeOffer && activeOffer.toDate && (
+                                    <OfferCountdown toDate={activeOffer.toDate} variant="purple" />
+                                )}
+
                                 <Button
                                     onClick={() => router.push(`/enroll?courseId=${course.id}&price=${displayPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${originalSelfPaced}&discount=${discountPercent}&slug=${course.slug || ''}`)}
                                     className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-black text-sm py-6 rounded-xl shadow-[0_10px_20px_-10px_rgba(99,102,241,0.4)] transition-all active:scale-[0.98] uppercase tracking-wider"

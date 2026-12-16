@@ -4,8 +4,8 @@ const { randomUUID } = require('crypto');
 const userRepository = require('../repositories/user.repository');
 const AppError = require('../utils/app-error');
 
-async function listUsers() {
-  return userRepository.findAll();
+async function listUsers(queryParams = {}) {
+  return userRepository.findAll(queryParams);
 }
 
 async function getUserById(id) {
@@ -42,6 +42,7 @@ async function createUser(payload, actorId) {
     phone: payload.phone || null,
     status: payload.status || 'active',
     password: passwordHash,
+    avatar: payload.avatar || null,
     createdBy: actorId || userId
   });
 

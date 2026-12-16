@@ -13,6 +13,7 @@ const PROTECTED_PATHS = [
 const AUTH_PATHS = [
     '/login',
     '/signup',
+    '/admin-login',
 ];
 function isJwtExpired(token: string): boolean {
     try {
@@ -23,24 +24,33 @@ function isJwtExpired(token: string): boolean {
         return true;
     }
 }
+const TOKEN_KEY = process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? 'oit_auth_token';
+
+function normalizeToken(raw: string | null | undefined): string | null {
+    if (!raw || raw === 'undefined' || raw === 'null') return null;
+    let token = raw;
+    try {
+        token = decodeURIComponent(raw);
+    } catch {
+        // already plain
+    }
+    if (isJwtExpired(token)) return null;
+    return token;
+}
+
 function getToken(req: NextRequest): string | null {
-    const cookieToken = req.cookies.get('oit_auth_token')?.value;
-    if (cookieToken && cookieToken !== 'undefined' && cookieToken !== 'null') {
-        if (isJwtExpired(cookieToken)) {
-            return null;
-        }
-        return cookieToken;
+    const cookieToken = normalizeToken(req.cookies.get(TOKEN_KEY)?.value);
+    if (cookieToken) return cookieToken;
+
+    // Fallback for older cookies written before env key / encoding changes
+    if (TOKEN_KEY !== 'oit_auth_token') {
+        const legacy = normalizeToken(req.cookies.get('oit_auth_token')?.value);
+        if (legacy) return legacy;
     }
 
     const authHeader = req.headers.get('authorization') ?? '';
     if (authHeader.startsWith('Bearer ')) {
-        const token = authHeader.slice(7);
-        if (token && token !== 'undefined' && token !== 'null') {
-            if (isJwtExpired(token)) {
-                return null;
-            }
-            return token;
-        }
+        return normalizeToken(authHeader.slice(7));
     }
 
     return null;
@@ -68,7 +78,10 @@ export function middleware(req: NextRequest) {
 
     if (isAuthRoute && isAuthenticated) {
         const homeUrl = req.nextUrl.clone();
-        homeUrl.pathname = '/';
+        // Admins landing on /admin-login should go to CRM, not the public home page
+        homeUrl.pathname = pathname.startsWith('/admin-login')
+            ? (req.nextUrl.searchParams.get('next') || '/admin')
+            : '/';
         homeUrl.search = '';
         return NextResponse.redirect(homeUrl);
     }

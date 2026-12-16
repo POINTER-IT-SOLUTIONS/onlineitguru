@@ -34,6 +34,7 @@ export default function UserManagement() {
         email: "",
         password: "",
         phone: "",
+        avatar: "",
         status: "active",
         role: "user"
     });
@@ -100,7 +101,7 @@ export default function UserManagement() {
 
     const handleOpenCreate = () => {
         setFormData({ 
-            name: "", firstName: "", lastName: "", email: "", password: "", phone: "", status: "active", role: "user" 
+            name: "", firstName: "", lastName: "", email: "", password: "", phone: "", avatar: "", status: "active", role: "user" 
         });
         setViewState('create');
         setIsFormOpen(true);
@@ -115,6 +116,7 @@ export default function UserManagement() {
             email: user.email || "",
             password: "", // Leave empty when editing to not change unless provided
             phone: user.phone || "",
+            avatar: user.avatar || "",
             status: user.status || "active",
             role: user.role || (user.roles && user.roles.length > 0 ? user.roles[0] : "user")
         });
@@ -134,7 +136,11 @@ export default function UserManagement() {
 
     const handleCreate = async () => {
         setIsSaving(true);
-        const res = await createUserItem(formData);
+        const payload = { ...formData };
+        if (!payload.avatar?.trim()) {
+            delete (payload as any).avatar;
+        }
+        const res = await createUserItem(payload);
         setIsSaving(false);
         if (res.success) {
             handleCloseForm();
@@ -152,6 +158,9 @@ export default function UserManagement() {
         const updateData = { ...formData };
         if (!updateData.password) {
             delete (updateData as any).password;
+        }
+        if (!updateData.avatar?.trim()) {
+            (updateData as any).avatar = null;
         }
         const res = await updateUserItem(selectedUser.id, updateData);
         setIsSaving(false);
@@ -360,6 +369,27 @@ export default function UserManagement() {
                             <div className="grid gap-2">
                                 <Label htmlFor="phone" className="font-semibold text-slate-700">Phone Number</Label>
                                 <Input id="phone" className="h-11" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} placeholder="9876543210" />
+                            </div>
+                            <div className="grid gap-2 sm:col-span-2">
+                                <Label htmlFor="avatar" className="font-semibold text-slate-700">Profile Picture URL</Label>
+                                <Input
+                                    id="avatar"
+                                    className="h-11"
+                                    value={formData.avatar}
+                                    onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
+                                    placeholder="https://... (shown in Live Chat header)"
+                                />
+                                {formData.avatar ? (
+                                    <div className="flex items-center gap-2 pt-1">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={formData.avatar}
+                                            alt="Avatar preview"
+                                            className="h-10 w-10 rounded-full object-cover border border-slate-200"
+                                        />
+                                        <span className="text-xs text-slate-500">Preview</span>
+                                    </div>
+                                ) : null}
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="password" className="font-semibold text-slate-700">Password</Label>

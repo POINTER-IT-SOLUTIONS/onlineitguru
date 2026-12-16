@@ -265,7 +265,49 @@ export default function EnquiryManagement() {
                                 </div>
                             </div>
 
-                            {/* Custom Payload metadata (JSON) */}
+                            {/* Custom Payload metadata (Page & Course Journey) */}
+                            {(selectedEnquiry.customValues?.currentPagePath ||
+                                (Array.isArray(selectedEnquiry.customValues?.exploredCourses) &&
+                                    selectedEnquiry.customValues.exploredCourses.length > 0) ||
+                                (Array.isArray(selectedEnquiry.customValues?.exploredPages) &&
+                                    selectedEnquiry.customValues.exploredPages.length > 0)) && (
+                                <div className="border border-indigo-100 p-4 rounded-xl bg-indigo-50/50 space-y-2.5">
+                                    <div className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
+                                        Page &amp; Course Exploration Journey
+                                    </div>
+                                    {selectedEnquiry.customValues?.currentPagePath && (
+                                        <div className="text-xs text-slate-700">
+                                            <span className="font-semibold text-slate-500">Submitted From: </span>
+                                            <span className="font-semibold">
+                                                {selectedEnquiry.customValues.currentPageTitle
+                                                    ? `${selectedEnquiry.customValues.currentPageTitle} `
+                                                    : ""}
+                                            </span>
+                                            <code className="px-1.5 py-0.5 bg-white rounded border border-indigo-100 text-indigo-700">
+                                                {selectedEnquiry.customValues.currentPagePath}
+                                            </code>
+                                        </div>
+                                    )}
+                                    {Array.isArray(selectedEnquiry.customValues?.exploredCourses) &&
+                                        selectedEnquiry.customValues.exploredCourses.length > 0 && (
+                                            <div className="text-xs text-slate-700">
+                                                <span className="font-semibold text-slate-500">Courses Explored: </span>
+                                                <span className="font-semibold text-slate-800">
+                                                    {selectedEnquiry.customValues.exploredCourses.join(", ")}
+                                                </span>
+                                            </div>
+                                        )}
+                                    {Array.isArray(selectedEnquiry.customValues?.exploredPages) &&
+                                        selectedEnquiry.customValues.exploredPages.length > 0 && (
+                                            <div className="text-xs text-slate-600">
+                                                <span className="font-semibold text-slate-500">Recent Pages: </span>
+                                                <span>
+                                                    {selectedEnquiry.customValues.exploredPages.join(" → ")}
+                                                </span>
+                                            </div>
+                                        )}
+                                </div>
+                            )}
 
                         </div>
 

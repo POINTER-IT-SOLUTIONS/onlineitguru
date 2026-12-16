@@ -61,7 +61,45 @@ const enquirySchema = z.object({
   selfPaced: safeBoolean.optional(),
   livePrice: z.coerce.number().min(0).optional(),
   message: z.string().trim().max(5000).optional(),
-  source: z.string().trim().max(255).default('free_trial_modal')
+  source: z.string().trim().max(255).default('free_trial_modal'),
+  customValues: z.record(z.unknown()).optional()
+});
+
+const chatMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().trim().min(1).max(2000)
+});
+
+const chatSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+  history: z.array(chatMessageSchema).max(20).optional().default([]),
+  courseSlug: z.string().trim().max(255).optional(),
+  courseTitle: z.string().trim().max(255).optional(),
+  resourceTitle: z.string().trim().max(255).optional(),
+  resourceType: z.string().trim().max(60).optional(),
+  pagePath: z.string().trim().max(500).optional(),
+  sessionId: z.string().trim().max(120).optional(),
+  visitorName: z.string().trim().max(255).optional(),
+  visitorEmail: z.string().trim().max(255).optional(),
+  visitorPhone: z.string().trim().max(50).optional()
+});
+
+const chatOpenSchema = z.object({
+  sessionId: z.string().trim().min(3).max(120),
+  pagePath: z.string().trim().max(500).optional(),
+  courseSlug: z.string().trim().max(255).optional(),
+  courseTitle: z.string().trim().max(255).optional(),
+  visitorName: z.string().trim().max(255).optional(),
+  visitorEmail: z.string().trim().max(255).optional(),
+  visitorPhone: z.string().trim().max(50).optional()
+});
+
+const chatVisitorSessionParamSchema = z.object({
+  sessionId: z.string().trim().min(3).max(120)
+});
+
+const chatMessagesQuerySchema = z.object({
+  after: z.coerce.number().int().min(0).optional().default(0)
 });
 
 module.exports = {
@@ -72,5 +110,9 @@ module.exports = {
   seoQuerySchema,
   pageSlugParamSchema,
   leadSchema,
-  enquirySchema
+  enquirySchema,
+  chatSchema,
+  chatOpenSchema,
+  chatVisitorSessionParamSchema,
+  chatMessagesQuerySchema
 };

@@ -389,7 +389,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
     fetchAllCourses: async (page?: number, limit?: number, search?: string, category?: string) => {
         if (page === undefined && !search && !category && get().adminCourses.length > 0) return;
-        if (get().isLoading) return;
         set({ isLoading: true, error: null });
         try {
             if (page !== undefined) {

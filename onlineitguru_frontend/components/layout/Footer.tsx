@@ -21,7 +21,7 @@ export default function Footer() {
         }
     }, []);
 
-    const legalSlugs = ['refund-policy', 'reschedule-policy', 'disclaimer', 'privacy-policy', 'terms-of-use'];
+    const legalSlugs = ['refund-policy', 'reschedule-policy', 'disclaimer', 'privacy-policy', 'terms-of-use', 'legal-notice'];
     const legalPages = publicPages.filter(p => legalSlugs.includes(p.slug));
 
     if (isCheckout) {
@@ -134,7 +134,7 @@ export default function Footer() {
                     <p>&copy; {new Date().getFullYear()} CYNIX IT SOLUTIONS PVT. LTD. All rights reserved.</p>
                     <div className="flex flex-wrap justify-center gap-4 md:gap-6">
                         {legalPages.map(page => (
-                            <Link key={page.id} href={`/p/${page.slug}`} className="hover:text-white transition-colors">
+                            <Link key={page.id} href={`/p/${page.slug}`} className="text-xs hover:text-white transition-colors">
                                 {page.title}
                             </Link>
                         ))}

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
 import axiosClient from '@/lib/axios-client';
+import { getExploredJourney } from '@/lib/page-tracker';
 import { LinkedinReviewItem } from '@/lib/admin-api';
 import { submitCourseReview, SubmitReviewData } from '@/lib/auth-api';
 import {
@@ -800,12 +801,14 @@ export const useHomeStore = create<HomeState>()(
               }
             }
 
-            // Resolve active global offer from /public/course-offers
-            let globalOffer = rawCourse?.globalOffer || get().globalOffer || null;
+            // Resolve the currently active global offer from the live API.
+            // Do not keep a persisted offer after the backend reports none.
+            let globalOffer = rawCourse?.globalOffer || null;
             if (!globalOffer && offersRes.status === 'fulfilled') {
               const items = offersRes.value.data?.data?.items || offersRes.value.data?.data || [];
               const now = new Date(); now.setHours(0, 0, 0, 0);
               const found = items.find((o: any) => {
+                if (o.courseId) return false;
                 const s = new Date(o.fromDate); s.setHours(0, 0, 0, 0);
                 const e = new Date(o.toDate); e.setHours(23, 59, 59, 999);
                 if (isNaN(s.getTime()) || isNaN(e.getTime())) return true;
@@ -932,6 +935,8 @@ export const useHomeStore = create<HomeState>()(
                   toDate: found.toDate
                 }
               });
+            } else {
+              set({ globalOffer: null });
             }
           } catch (err) {
             console.error('Failed to fetch global offer', err);
@@ -1297,6 +1302,26 @@ export const useHomeStore = create<HomeState>()(
               if (resource.category) {
                 payload.customValues.resourceCategory = resource.category;
               }
+            }
+
+            // Enrich lead with explored page & course journey
+            const journey = getExploredJourney();
+            if (journey.currentPage) {
+              payload.customValues.currentPagePath = journey.currentPage.path;
+              payload.customValues.currentPageTitle = journey.currentPage.title;
+              payload.customValues.pageType = journey.currentPage.pageType;
+            }
+            if (journey.exploredCourses.length > 0) {
+              payload.customValues.exploredCourses = journey.exploredCourses;
+            }
+            if (journey.exploredPages.length > 0) {
+              payload.customValues.exploredPages = journey.exploredPages;
+            }
+            if (journey.lastExploredCourse && !payload.course) {
+              payload.customValues.lastExploredCourse = journey.lastExploredCourse.courseTitle;
+            }
+            if (Object.keys(journey.utmParams).length > 0) {
+              payload.customValues.utmParams = journey.utmParams;
             }
 
             const response = await axiosClient.post('/public/enquiries', payload);

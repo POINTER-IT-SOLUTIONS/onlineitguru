@@ -2,12 +2,18 @@ const userService = require('../services/user.service');
 const asyncHandler = require('../utils/async-handler');
 
 const listUsers = asyncHandler(async (req, res) => {
-  const users = await userService.listUsers();
+  const result = await userService.listUsers({
+    page: req.query.page,
+    limit: req.query.limit,
+    search: req.query.search,
+    sortBy: req.query.sortBy,
+    sortOrder: req.query.sortOrder || req.query.sort
+  });
 
   res.status(200).json({
     success: true,
-    count: users.length,
-    data: users
+    count: result.pagination.total,
+    data: result
   });
 });
 

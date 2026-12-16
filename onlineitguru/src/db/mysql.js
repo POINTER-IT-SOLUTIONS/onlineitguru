@@ -18,7 +18,9 @@ const pool = mysql.createPool({
   connectionLimit: env.MYSQL_CONNECTION_LIMIT,
   queueLimit: 0,
   enableKeepAlive: true,
-  keepAliveInitialDelay: 0,
+  keepAliveInitialDelay: 10000,
+  idleTimeout: 60000,
+  connectTimeout: 20000,
   ssl: {
     rejectUnauthorized: false,
     ca: fs.readFileSync('./global-bundle.pem')
@@ -199,9 +201,42 @@ async function checkDatabaseConnection() {
   }
 }
 
+const RETRYABLE_DB_ERRORS = new Set([
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'PROTOCOL_CONNECTION_LOST',
+  'ETIMEDOUT',
+  'EPIPE',
+  'PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR',
+  'PROTOCOL_ENQUEUE_AFTER_QUIT',
+  'ER_SERVER_SHUTDOWN'
+]);
+
 async function query(sql, params = []) {
-  const [rows] = await pool.query(sql, params);
-  return rows;
+  const maxAttempts = 3;
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const [rows] = await pool.query(sql, params);
+      return rows;
+    } catch (err) {
+      lastError = err;
+      const isTransient =
+        err && (RETRYABLE_DB_ERRORS.has(err.code) || err.fatal === true);
+      if (isTransient && attempt < maxAttempts) {
+        logger.warn(
+          { code: err.code, fatal: err.fatal, attempt },
+          'Transient MySQL connection error; retrying query'
+        );
+        await new Promise((resolve) => setTimeout(resolve, 150 * attempt));
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastError;
 }
 
 async function closeDatabasePool() {

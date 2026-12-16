@@ -69,8 +69,13 @@ export const loginGoogle = async (code: string, state?: string): Promise<AuthRes
     return response.data;
 };
 
-export const fetchCurrentUser = async (): Promise<AuthResponse> => {
-    const response = await axiosClient.get<AuthResponse>('/auth/me');
+export const fetchCurrentUser = async (config?: {
+    skipUnauthorizedHandler?: boolean;
+}): Promise<AuthResponse> => {
+    const response = await axiosClient.get<AuthResponse>('/auth/me', {
+        // Custom flag read by axios-client interceptor
+        ...(config?.skipUnauthorizedHandler ? { skipUnauthorizedHandler: true } : {}),
+    } as Parameters<typeof axiosClient.get>[1]);
     return response.data;
 };
 

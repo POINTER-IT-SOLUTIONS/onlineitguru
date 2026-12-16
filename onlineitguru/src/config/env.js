@@ -60,7 +60,15 @@ const envSchema = z.object({
   AWS_REGION: z.string().min(1).default('ap-south-1'),
   AWS_S3_BUCKET_NAME: z.string().min(1),
   APPNERVE_SECRET: z.string().optional().default('27f3e1b0-8598-4b6e-a576-b21298433819'),
-  APPNERVE_POSTBACK_ID: z.string().optional().default('82394440')
+  APPNERVE_POSTBACK_ID: z.string().optional().default('82394440'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z.string().min(1).default('gpt-4o-mini'),
+  CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(8),
+  CHAT_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(3600000),
+  CHAT_MAX_AI_TURNS_PER_SESSION: z.coerce.number().int().positive().default(5),
+  CHAT_CACHE_TTL_MS: z.coerce.number().int().positive().default(1800000)
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

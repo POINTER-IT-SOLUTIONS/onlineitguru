@@ -4,7 +4,7 @@ import { useState, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GraduationCap, Linkedin } from "lucide-react";
+import { Eye, EyeOff, GraduationCap, Linkedin } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/store/auth-store";
@@ -18,6 +18,7 @@ function AuthFormInner({ type }: AuthFormProps) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [name, setName] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [localError, setLocalError] = useState("");
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -39,7 +40,10 @@ function AuthFormInner({ type }: AuthFormProps) {
             }
             const res = await loginAdmin({ email, password });
             if (res.success) {
-                router.push(nextPath || "/admin");
+                // Tiny yield so cookie + persist flush settle before hard navigation
+                await new Promise((r) => setTimeout(r, 30));
+                const dest = nextPath && nextPath.startsWith("/") ? nextPath : "/admin";
+                window.location.assign(dest);
             } else {
                 setLocalError(res.message || "Admin login failed");
             }
@@ -145,15 +149,30 @@ function AuthFormInner({ type }: AuthFormProps) {
                             </Link>
                         )}
                     </div>
-                    <Input
-                        id="password"
-                        type="password"
-                        placeholder="••••••••"
-                        className="h-11"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                    />
+                    <div className="relative">
+                        <Input
+                            id="password"
+                            type={showPassword ? "text" : "password"}
+                            placeholder="••••••••"
+                            className="h-11 pr-10"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            title={showPassword ? "Hide password" : "Show password"}
+                        >
+                            {showPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                            ) : (
+                                <Eye className="h-4 w-4" />
+                            )}
+                        </button>
+                    </div>
                 </div>
 
                 {errorMsg && <p className="text-xs font-semibold text-red-500 text-center">{errorMsg}</p>}

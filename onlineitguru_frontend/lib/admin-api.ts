@@ -631,3 +631,99 @@ export const fetchPublicTrainers = async (): Promise<AdminResponse<TrainerItem[]
     const response = await axiosClient.get<AdminResponse<TrainerItem[]>>('/public/trainers');
     return response.data;
 };
+
+// ─── Admin Live Chat Management ─────────────────────────────────────────────
+
+export const fetchAdminChatSummary = async (): Promise<AdminResponse<import('./admin-types').LiveChatSummary>> => {
+    const response = await axiosClient.get<AdminResponse<import('./admin-types').LiveChatSummary>>('/admin/chats/summary');
+    return response.data;
+};
+
+export const fetchAdminChats = async (
+    status: string = 'open',
+    search?: string,
+    limit: number = 40,
+    offset: number = 0
+): Promise<AdminResponse<{ sessions: import('./admin-types').LiveChatSession[]; summary: import('./admin-types').LiveChatSummary }>> => {
+    let url = `/admin/chats?status=${encodeURIComponent(status)}&limit=${limit}&offset=${offset}`;
+    if (search) {
+        url += `&search=${encodeURIComponent(search)}`;
+    }
+    const response = await axiosClient.get<AdminResponse<any>>(url);
+    return response.data;
+};
+
+export const fetchAdminChatMessages = async (
+    sessionId: string,
+    after: number = 0
+): Promise<AdminResponse<{ session: import('./admin-types').LiveChatSession; messages: import('./admin-types').LiveChatMessage[] }>> => {
+    const response = await axiosClient.get<AdminResponse<any>>(
+        `/admin/chats/${sessionId}/messages?after=${after}`
+    );
+    return response.data;
+};
+
+export const takeoverAdminChat = async (
+    sessionId: string
+): Promise<AdminResponse<{ session: import('./admin-types').LiveChatSession; systemMessage?: import('./admin-types').LiveChatMessage | null }>> => {
+    const response = await axiosClient.post<AdminResponse<any>>(`/admin/chats/${sessionId}/takeover`);
+    return response.data;
+};
+
+export const sendAdminChatMessage = async (
+    sessionId: string,
+    content: string
+): Promise<AdminResponse<{ session: import('./admin-types').LiveChatSession; message: import('./admin-types').LiveChatMessage }>> => {
+    const response = await axiosClient.post<AdminResponse<any>>(`/admin/chats/${sessionId}/messages`, { content });
+    return response.data;
+};
+
+export const releaseAdminChat = async (
+    sessionId: string
+): Promise<AdminResponse<{ session: import('./admin-types').LiveChatSession }>> => {
+    const response = await axiosClient.post<AdminResponse<any>>(`/admin/chats/${sessionId}/release`);
+    return response.data;
+};
+
+export const closeAdminChat = async (
+    sessionId: string
+): Promise<AdminResponse<{ session: import('./admin-types').LiveChatSession }>> => {
+    const response = await axiosClient.post<AdminResponse<any>>(`/admin/chats/${sessionId}/close`);
+    return response.data;
+};
+
+export const requestAdminChatDetails = async (
+    sessionId: string
+): Promise<AdminResponse<{ session: import('./admin-types').LiveChatSession }>> => {
+    const response = await axiosClient.post<AdminResponse<any>>(`/admin/chats/${sessionId}/request-details`);
+    return response.data;
+};
+
+export const lookupAdminChatCourses = async (params: {
+    q?: string;
+    slug?: string;
+}): Promise<AdminResponse<import('./admin-types').LiveChatCourseLookupItem[]>> => {
+    const response = await axiosClient.get<AdminResponse<any>>('/admin/chats/course-lookup', { params });
+    return response.data;
+};
+
+export const fetchAdminChatPresence = async (): Promise<
+    AdminResponse<{ userId: string; available: boolean; lastHeartbeatAt?: string | null }>
+> => {
+    const response = await axiosClient.get<AdminResponse<any>>('/admin/chats/presence');
+    return response.data;
+};
+
+export const setAdminChatPresence = async (
+    available: boolean
+): Promise<AdminResponse<{ userId: string; available: boolean; lastHeartbeatAt?: string | null }>> => {
+    const response = await axiosClient.post<AdminResponse<any>>('/admin/chats/presence', { available });
+    return response.data;
+};
+
+export const heartbeatAdminChatPresence = async (): Promise<
+    AdminResponse<{ userId: string; available: boolean; lastHeartbeatAt?: string | null }>
+> => {
+    const response = await axiosClient.post<AdminResponse<any>>('/admin/chats/presence/heartbeat');
+    return response.data;
+};
