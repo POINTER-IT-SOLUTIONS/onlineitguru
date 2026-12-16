@@ -110,7 +110,11 @@ const getVisitorChatMessages = asyncHandler(async (req, res) => {
 
 const listChatAdvisors = asyncHandler(async (_req, res) => {
   const data = await publicChatService.listAdvisorAvatars();
-  res.status(200).json({ success: true, data });
+  res.status(200).json({
+    success: true,
+    data: data.advisors,
+    aiEnabled: data.aiEnabled
+  });
 });
 
 const createCourseReview = asyncHandler(async (req, res) => {

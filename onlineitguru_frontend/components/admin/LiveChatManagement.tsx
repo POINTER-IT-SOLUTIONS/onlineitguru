@@ -663,7 +663,7 @@ export default function LiveChatManagement() {
                                                         ? msg.senderName || "Visitor"
                                                         : isAgent
                                                           ? `${msg.senderName || "Staff"} (Live)`
-                                                          : "AI Course Advisor"}{" "}
+                                                          : "AI Learning Consultant"}{" "}
                                                     •{" "}
                                                     {new Date(msg.createdAt).toLocaleTimeString([], {
                                                         hour: "2-digit",

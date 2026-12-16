@@ -369,13 +369,13 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                     </div>
 
                     {/* ─── Right: Desktop Enrollment Card (Compact Premium Dark) ─── */}
-                    <div className="hidden lg:block relative z-10 lg:pt-0">
-                        <div className="relative bg-[#0f172a]/95 backdrop-blur-xl text-white rounded-2xl p-6 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] border border-white/10 overflow-hidden group max-w-[330px] ml-auto">
+                    <div className="hidden lg:block relative z-10 lg:-mt-16">
+                        <div className="relative bg-[#0f172a]/95 backdrop-blur-xl text-white rounded-2xl p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] border border-white/10 overflow-hidden group max-w-[330px] ml-auto">
 
 
-                            <div className="space-y-4">
+                            <div className="space-y-2.5">
                                 <div>
-                                    <p className="text-[14px] font-black tracking-[0.15em] mb-1.5 bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent uppercase flex justify-center mb-4 ">Self-Paced Learning</p>
+                                    <p className="text-[13px] font-black tracking-[0.15em] bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent uppercase flex justify-center mb-2 ">Self-Paced Learning</p>
                                     <div className="flex items-baseline gap-2 flex-wrap">
                                         <span className="text-3xl font-black font-inter text-white">₹{displayPrice}</span>
                                         {discountPercent > 0 && (
@@ -395,13 +395,13 @@ export default function CourseBanner({ course }: CourseBannerProps) {
 
                                 <Button
                                     onClick={() => router.push(`/enroll?courseId=${course.id}&price=${displayPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${originalSelfPaced}&discount=${discountPercent}&slug=${course.slug || ''}`)}
-                                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-black text-sm py-6 rounded-xl shadow-[0_10px_20px_-10px_rgba(99,102,241,0.4)] transition-all active:scale-[0.98] uppercase tracking-wider"
+                                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-black text-sm py-4 rounded-xl shadow-[0_10px_20px_-10px_rgba(99,102,241,0.4)] transition-all active:scale-[0.98] uppercase tracking-wider"
                                 >
                                     Enroll Now
                                 </Button>
 
-                                <div className="pt-3 border-t border-white/5">
-                                    <ul className="space-y-2.5">
+                                <div className="pt-2 border-t border-white/5">
+                                    <ul className="space-y-1.5">
                                         {[
                                             { icon: Video, text: `${course.duration || "40"} hours high-quality videos` },
                                             { icon: MonitorCloud, text: `${course.liveProjects || "2"} Hands-on projects` },
@@ -410,8 +410,8 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                             { icon: Smartphone, text: "Access on your computer or mobile" },
                                             { icon: Award, text: "Get certificate on course completion" },
                                         ].map((item, i) => (
-                                            <li key={i} className="flex items-center gap-2.5 text-xs text-slate-300 font-medium group/item">
-                                                <div className="flex-shrink-0 h-6 w-6 rounded-lg bg-white/5 flex items-center justify-center text-purple-400/80 group-hover/item:bg-purple-500/10 group-hover/item:text-purple-300 transition-colors">
+                                            <li key={i} className="flex items-center gap-2 text-xs text-slate-300 font-medium group/item">
+                                                <div className="flex-shrink-0 h-5 w-5 rounded-lg bg-white/5 flex items-center justify-center text-purple-400/80 group-hover/item:bg-purple-500/10 group-hover/item:text-purple-300 transition-colors">
                                                     <item.icon className="h-3 w-3" />
                                                 </div>
                                                 <span className="text-xs font-medium leading-tight text-purple-200/90">{item.text}</span>
@@ -424,7 +424,7 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                     onClick={() => setIsFreeTrialOpen(true)}
                                     variant="outline"
                                     size="sm"
-                                    className="w-full border-white/20 text-white font-bold py-4  rounded-xl transition-all text-[13px] bg-transparent cursor-pointer"
+                                    className="w-full border-white/40 bg-white text-slate-900 font-bold py-3 rounded-xl transition-all text-[13px] cursor-pointer hover:bg-slate-100 hover:text-slate-900"
                                 >
                                     Get Free Trial
                                 </Button>
@@ -505,7 +505,7 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                     onClick={() => setIsFreeTrialOpen(true)}
                                     variant="outline"
                                     size="sm"
-                                    className="w-full border-white/20 text-white font-bold py-4 rounded-xl transition-all text-[13px] bg-transparent cursor-pointer hover:bg-white/10 hover:text-white"
+                                    className="w-full border-white/40 bg-white text-slate-900 font-bold py-4 rounded-xl transition-all text-[13px] cursor-pointer hover:bg-slate-100 hover:text-slate-900"
                                 >
                                     Get Free Trial
                                 </Button>

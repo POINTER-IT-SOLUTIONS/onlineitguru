@@ -18,7 +18,12 @@ const FAST_PATH_MESSAGES = new Set([
   'upcoming batches',
   'corporate training',
   'talk to a counselor',
-  '100% job assistance'
+  '100% job assistance',
+  'self-paced',
+  'self paced',
+  'live instructor led',
+  'live instructor-led',
+  'live instructor led courses'
 ]);
 
 const STOP_WORDS = new Set([
@@ -304,7 +309,9 @@ async function loadGroundedContext({ courseSlug, courseTitle, resourceTitle, res
     searchCoursesByMessage(message)
   ]);
 
-  const { keyword, matchedCourses } = keywordSearch;
+  const chipMessage = isCourseModeChip(message);
+  const keyword = chipMessage ? '' : keywordSearch.keyword;
+  const matchedCourses = chipMessage ? [] : keywordSearch.matchedCourses;
   if (matchedCourses.length) {
     hasKeywordMatch = true;
     matchingCourses = matchedCourses;
@@ -421,6 +428,37 @@ function extractSectionDetails(sections, maxTotalChars = 1800) {
   }
 
   return details;
+}
+
+const COURSE_PAGE_AI_QUICK_REPLIES = ['Self-paced', 'Live instructor led'];
+
+function isCoursePagePath(pagePath, courseSlug) {
+  const path = String(pagePath || '').split('?')[0].replace(/\/+$/, '') || '/';
+  const slug = String(courseSlug || '').trim();
+  if (!slug) return false;
+  return path === `/${slug}` || path === `/courses/${slug}` || path === `/course/${slug}`;
+}
+
+function isCourseModeChip(message) {
+  const text = String(message || '').trim().toLowerCase();
+  return (
+    text === 'self-paced' ||
+    text === 'self paced' ||
+    text === 'live instructor led' ||
+    text === 'live instructor-led' ||
+    text === 'live instructor led courses'
+  );
+}
+
+function applyCourseModeChipIntents(message, intents) {
+  const text = String(message || '').trim().toLowerCase();
+  if (text === 'self-paced' || text === 'self paced') {
+    return { ...intents, fees: true, liveFees: false, format: false };
+  }
+  if (text === 'live instructor led' || text === 'live instructor-led' || text === 'live instructor led courses') {
+    return { ...intents, fees: true, liveFees: true, format: false };
+  }
+  return intents;
 }
 
 function buildCourseQuickReplies(course) {
@@ -693,7 +731,7 @@ function buildSystemPrompt(context, leadDecision, intents) {
   } = context;
 
   const contextLines = [
-    'You are the OnlineITGuru Academic Course Advisor inside a live website chat widget.',
+    'You are the OnlineITGuru Learning Consultant inside a live website chat widget.',
     'Goal: Give specific, helpful, conversational answers directly addressing the user\'s exact question using ONLY the verified facts provided below, and convert interested visitors into leads.',
     'Brand facts: OnlineITGuru provides expert-led live online & self-paced IT training, recorded sessions on the learner portal, real-time projects, certification guidance, 100% job assistance, corporate training, and 24x7 counselor support (+91 955 010 2466, training@onlineitguru.com).',
     'Rules:',
@@ -712,6 +750,11 @@ function buildSystemPrompt(context, leadDecision, intents) {
     contextLines.push('- The user asked for LIVE fees. You may quote the live offer price.');
   } else if (intents?.fees) {
     contextLines.push('- The user asked about fees. Quote self-paced only. Do not mention live price.');
+  }
+
+  if (isCoursePagePath(context.pagePath, course?.slug || context.courseSlug)) {
+    contextLines.push('- This chat is on a course page. Set "quickReplies" to exactly ["Self-paced", "Live instructor led"].');
+    contextLines.push('- If the visitor says Self-paced, quote the self-paced offer. If the visitor says Live instructor led, quote the live offer.');
   }
 
   if (course) {
@@ -988,7 +1031,7 @@ function setCachedResponse(cacheKey, value) {
 }
 
 async function openChatSession(payload) {
-  // Keep opening as a normal Course Advisor chat. Human assignment happens after
+  // Keep opening as a normal Learning Consultant chat. Human assignment happens after
   // the visitor's first message so the live counsellor reveal feels natural.
   const session = await chatRepository.openOrTouchSession({
     visitorSessionId: payload.sessionId,
@@ -1117,7 +1160,9 @@ async function chatWithAdvisor(payload, clientKey) {
     message: payload.message
   });
 
-  const intents = detectIntents(payload.message);
+  context.pagePath = payload.pagePath;
+  context.courseSlug = payload.courseSlug || context.course?.slug;
+  const intents = applyCourseModeChipIntents(payload.message, detectIntents(payload.message));
 
   // If visitor explicitly asks to talk to a counsellor
   if (intents.counselor && chatSession) {
@@ -1204,7 +1249,7 @@ async function chatWithAdvisor(payload, clientKey) {
         chatRepository.addMessage({
           sessionId: chatSession.id,
           senderType: 'ai',
-          senderName: 'Course Advisor',
+          senderName: 'Learning Consultant',
           content: result.reply,
           incrementAdminUnread: false
         }),
@@ -1213,8 +1258,15 @@ async function chatWithAdvisor(payload, clientKey) {
       );
       assistantMessageId = savedAi?.id || null;
     }
+    const availableAgents = await safeQuery(chatRepository.listAvailableAgents(), [], 'listAvailableAgentsForReplies');
+    const coursePageAi =
+      isCoursePagePath(payload.pagePath, payload.courseSlug || context.course?.slug) &&
+      !availableAgents.length &&
+      (chatSession?.status || 'ai_active') !== 'human_active';
+
     return {
       ...result,
+      quickReplies: coursePageAi ? COURSE_PAGE_AI_QUICK_REPLIES : result.quickReplies,
       sessionStatus: chatSession?.status || 'ai_active',
       assignedAdminName: chatSession?.assignedAdminName || null,
       assignedAdminAvatar: chatSession?.assignedAdminAvatar || null,
@@ -1322,7 +1374,14 @@ async function chatWithAdvisor(payload, clientKey) {
 }
 
 async function listAdvisorAvatars() {
-  return chatRepository.listAdvisorAvatars(3);
+  const [advisors, agents] = await Promise.all([
+    chatRepository.listAdvisorAvatars(3),
+    chatRepository.listAvailableAgents()
+  ]);
+  return {
+    advisors,
+    aiEnabled: !agents.length
+  };
 }
 
 module.exports = {

@@ -114,16 +114,28 @@ function renderFormattedText(text: string) {
     });
 }
 
-function buildInitialGreeting(courseTitle?: string, resourceTitle?: string) {
+const COURSE_PAGE_AI_QUICK_REPLIES = ["Self-paced", "Live instructor led"];
+const COURSE_PAGE_QUICK_REPLIES = [
+    "Fees & Discounts",
+    "Upcoming Cohort",
+    "Book a Free Demo",
+    "Talk to a Counselor",
+];
+
+function buildInitialGreeting(
+    courseTitle?: string,
+    resourceTitle?: string,
+    options?: { coursePage?: boolean; aiEnabled?: boolean }
+) {
     if (courseTitle) {
         return {
-            greeting: `Hi! Interested in **${courseTitle}**? Ask me about fees, upcoming cohort dates, or book a free demo.`,
-            quickReplies: [
-                "Fees & Discounts",
-                "Upcoming Cohort",
-                "Book a Free Demo",
-                "Talk to a Counselor",
-            ],
+            greeting: options?.coursePage
+                ? `Hi! Interested in **${courseTitle}**?`
+                : `Hi! Interested in **${courseTitle}**? Ask me about fees, upcoming cohort dates, or book a free demo.`,
+            quickReplies:
+                options?.coursePage && options?.aiEnabled
+                    ? COURSE_PAGE_AI_QUICK_REPLIES
+                    : COURSE_PAGE_QUICK_REPLIES,
         };
     }
     if (resourceTitle) {
@@ -275,9 +287,14 @@ export default function QueryWidget() {
     const [cbError, setCbError] = useState<string | null>(null);
 
     // ─── Live Chat Advisor State ───────────────────────────────────────────────
+    const [aiChatEnabled, setAiChatEnabled] = useState(true);
     const initialSetup = useMemo(
-        () => buildInitialGreeting(activeCourseTitle || journeyCourse?.title, activeResourceTitle),
-        [activeCourseTitle, journeyCourse?.title, activeResourceTitle]
+        () =>
+            buildInitialGreeting(activeCourseTitle || journeyCourse?.title, activeResourceTitle, {
+                coursePage: isCoursePage,
+                aiEnabled: aiChatEnabled,
+            }),
+        [activeCourseTitle, journeyCourse?.title, activeResourceTitle, isCoursePage, aiChatEnabled]
     );
 
     const [messages, setMessages] = useState<ChatMessage[]>([
@@ -355,11 +372,17 @@ export default function QueryWidget() {
     useEffect(() => {
         let cancelled = false;
         axiosClient
-            .get<{ success: boolean; data?: { name: string; avatar: string | null }[] }>(
-                "/public/chat/advisors"
-            )
+            .get<{
+                success: boolean;
+                aiEnabled?: boolean;
+                data?: { name: string; avatar: string | null }[];
+            }>("/public/chat/advisors")
             .then(({ data }) => {
-                if (cancelled || !data?.success || !Array.isArray(data.data)) return;
+                if (cancelled || !data?.success) return;
+                if (typeof data.aiEnabled === "boolean") {
+                    setAiChatEnabled(data.aiEnabled);
+                }
+                if (!Array.isArray(data.data)) return;
                 setAdvisorAvatars(
                     data.data
                         .filter((a) => a?.avatar)
@@ -780,7 +803,7 @@ export default function QueryWidget() {
                 return;
             }
             if (!firstVisitorMsgAtRef.current) {
-                // Opening chat stays a normal Course Advisor conversation
+                // Opening chat stays a normal Learning Consultant conversation
                 // until the visitor writes, or a counsellor sends the first message.
                 return;
             }
@@ -890,7 +913,9 @@ export default function QueryWidget() {
                         },
                     ]);
                 }
-                if (payload.quickReplies?.length && payload.mode !== "human_active") {
+                if (isCoursePage && aiChatEnabled && payload.mode !== "human_active") {
+                    setQuickReplies(COURSE_PAGE_AI_QUICK_REPLIES);
+                } else if (payload.quickReplies?.length && payload.mode !== "human_active") {
                     setQuickReplies(payload.quickReplies);
                 }
                 if (payload.detectedCourse) {
@@ -925,9 +950,10 @@ export default function QueryWidget() {
                     lower.split(/\s+/).some((w) => w.length >= 3 && c.title.toLowerCase().includes(w))
                 );
 
-                if (targetCourse && /fee|price|cost|discount|emi|batch|date|timing|schedule|syllabus|demo|trial/.test(lower)) {
-                    if (/fee|price|cost|discount|emi/.test(lower)) {
-                        const wantsLive = /\blive\b/.test(lower);
+                const courseModeChip = /^(self[-\s]?paced|live instructor[- ]led(?: courses)?)$/.test(lower);
+                if (targetCourse && (courseModeChip || /fee|price|cost|discount|emi|batch|date|timing|schedule|syllabus|demo|trial/.test(lower))) {
+                    if (courseModeChip || /fee|price|cost|discount|emi/.test(lower)) {
+                        const wantsLive = /\blive\b/.test(lower) || /instructor/.test(lower);
                         const rawPrice = wantsLive
                             ? isCoursePage
                                 ? courseDetail?.livePrice
@@ -1385,7 +1411,7 @@ export default function QueryWidget() {
                 </div>
             )}
 
-            {/* Popup 2: Live Chat Course Advisor */}
+            {/* Popup 2: Live Chat Learning Consultant */}
             {chatOpen && (
                 <div className="fixed bottom-14 right-2 sm:right-6 z-[9999] w-[94vw] sm:w-[385px] max-w-[385px] bg-white rounded-2xl overflow-hidden shadow-[0_12px_44px_rgba(15,31,69,0.22)] border border-slate-200 flex flex-col font-inter max-h-[80vh]">
                     <div className="bg-gradient-to-r from-[#0f1f45] to-[#1a3270] px-4 py-3.5 flex items-center justify-between text-white shrink-0">
@@ -1412,7 +1438,7 @@ export default function QueryWidget() {
                                     (advisorAvatars.length > 0
                                         ? advisorAvatars
                                         : [
-                                              { name: "Course Advisor", avatar: "/image1.jpeg" },
+                                              { name: "Learning Consultant", avatar: "/image1.jpeg" },
                                               { name: "Academic Counselor", avatar: "/image2.jpeg" },
                                           ]
                                     ).map((advisor, idx) => (
@@ -1435,7 +1461,7 @@ export default function QueryWidget() {
                                     <span className="font-bold text-sm tracking-wide">
                                         {sessionStatus === "human_active"
                                             ? assignedAdminName || "Counsellor"
-                                            : "Course Advisor"}
+                                            : "Learning Consultant"}
                                     </span>
                                     <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                                     {sessionStatus === "human_active" && (
@@ -1747,8 +1773,8 @@ export default function QueryWidget() {
             )}
 
             {/* Fixed Bottom Utility Strip (always visible, styled to match brand purple-to-blue palette) */}
-            <div className="fixed bottom-0 inset-x-0 z-[9998] h-12 bg-white/95 backdrop-blur-md border-t border-indigo-100 shadow-[0_-4px_24px_rgba(79,70,229,0.12)] font-inter">
-                <div className="max-w-7xl mx-auto h-full flex items-center justify-between pl-2 sm:pl-6 pr-0">
+            <div className="fixed bottom-0 inset-x-0 z-[9998] h-12 bg-white border-t border-indigo-100 shadow-[0_-4px_24px_rgba(79,70,229,0.12)] font-inter">
+                <div className="max-w-7xl mx-auto h-full flex items-stretch justify-between px-2 sm:px-6 lg:px-8">
                     <div className="flex items-center gap-1 sm:gap-3 min-w-0 overflow-x-auto">
                         <button
                             type="button"
@@ -1801,7 +1827,7 @@ export default function QueryWidget() {
                     <button
                         type="button"
                         onClick={toggleChat}
-                        className={`h-full px-4 sm:px-8 flex items-center gap-2.5 font-semibold text-xs sm:text-sm text-white transition-all cursor-pointer shrink-0 bg-gradient-to-r ${
+                        className={`h-12 self-stretch px-4 sm:px-6 lg:px-4 flex items-center justify-center gap-2.5 font-semibold text-xs sm:text-sm text-white transition-all cursor-pointer shrink-0 bg-gradient-to-r lg:w-[calc((100%-9rem)/4)] ${
                             chatOpen
                                 ? "from-purple-700 to-blue-700"
                                 : "from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"

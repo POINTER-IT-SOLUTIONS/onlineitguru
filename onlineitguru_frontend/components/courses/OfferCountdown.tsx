@@ -129,21 +129,21 @@ export default function OfferCountdown({ toDate, compact = false, variant = "def
     }
     if (variant === "purple") {
         return (
-            <div className="flex flex-col items-center justify-center gap-2.5 bg-purple-100 border border-purple-300/80 rounded-2xl p-4 w-full relative overflow-hidden shadow-xs">
-                <div className="flex items-center gap-1.5 z-10">
-                    <Clock className="h-4 w-4 shrink-0 animate-pulse text-purple-700" />
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 font-inter">Offer Ends In</span>
+            <div className="flex flex-col items-center justify-center gap-1.5 bg-purple-100 border border-purple-300/80 rounded-xl px-3 py-2 w-full relative overflow-hidden shadow-xs">
+                <div className="flex items-center gap-1 z-10">
+                    <Clock className="h-3 w-3 shrink-0 animate-pulse text-purple-700" />
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 font-inter">Offer Ends In</span>
                 </div>
-                <div className="flex items-center gap-2 font-mono text-sm font-bold z-10">
-                    <span className="bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-purple-700 min-w-[38px] text-center shadow-sm">
+                <div className="flex items-center gap-1.5 font-mono text-xs font-bold z-10">
+                    <span className="bg-white px-2 py-0.5 rounded-lg border border-purple-200 text-purple-700 min-w-[30px] text-center shadow-sm">
                         {String(totalHours).padStart(2, '0')}
                     </span>
                     <span className="text-purple-500 font-sans font-bold">:</span>
-                    <span className="bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-purple-700 min-w-[38px] text-center shadow-sm">
+                    <span className="bg-white px-2 py-0.5 rounded-lg border border-purple-200 text-purple-700 min-w-[30px] text-center shadow-sm">
                         {String(minutes).padStart(2, '0')}
                     </span>
                     <span className="text-purple-500 font-sans font-bold">:</span>
-                    <span className="bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-purple-700 min-w-[38px] text-center animate-pulse shadow-sm">
+                    <span className="bg-white px-2 py-0.5 rounded-lg border border-purple-200 text-purple-700 min-w-[30px] text-center animate-pulse shadow-sm">
                         {String(seconds).padStart(2, '0')}
                     </span>
                 </div>

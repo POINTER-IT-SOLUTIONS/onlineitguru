@@ -216,7 +216,7 @@ async function releaseAgentLiveChats(adminId) {
     await query(
       `INSERT INTO chat_messages (session_id, sender_type, sender_name, content, created_at)
        VALUES (?, 'system', 'System', ?, NOW())`,
-      [row.id, 'Counsellor went offline. Our Course Advisor is back to help you.']
+      [row.id, 'Counsellor went offline. Our Learning Consultant is back to help you.']
     );
   }
   return rows.length;
@@ -880,7 +880,7 @@ async function processIdleSessions() {
     );
     await query(
       `INSERT INTO chat_messages (session_id, sender_type, sender_name, content, created_at)
-       VALUES (?, 'ai', 'Course Advisor', ?, NOW())`,
+       VALUES (?, 'ai', 'Learning Consultant', ?, NOW())`,
       [
         row.id,
         "Sorry for the wait — our counsellors are currently assisting other learners. In the meantime, feel free to ask me anything about courses, fees, or upcoming batches, and a counsellor will join as soon as they're free!"
