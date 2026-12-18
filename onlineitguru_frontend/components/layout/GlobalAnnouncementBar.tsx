@@ -49,7 +49,6 @@ export default function GlobalAnnouncementBar() {
                     setOffer(active);
                 }
             } catch (err: any) {
-                console.warn('[GlobalOffer] client fetch failed:', err?.message);
             }
         }
 

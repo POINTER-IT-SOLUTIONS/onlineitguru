@@ -71,7 +71,6 @@ export default function InterviewManagement() {
             const url = await uploadFileToS3(file, "interviews");
             setFormData(prev => ({ ...prev, featureImage: url }));
         } catch (err: any) {
-            console.error("S3 upload failed:", err);
             setUploadError(err.message || "Failed to upload image. Please try again.");
         } finally {
             setIsUploading(false);
@@ -98,7 +97,6 @@ export default function InterviewManagement() {
             fetchCategories();
         }
     }, [fetchContentList, fetchCategories, adminCategories.length, page, debouncedSearch]);
-
 
     const handlePageChange = (newPage: number) => {
         if (newPage < 1) return;
@@ -167,7 +165,6 @@ export default function InterviewManagement() {
                 }
             }
         } catch (err) {
-            console.error("Failed to load full item content:", err);
         }
     };
 

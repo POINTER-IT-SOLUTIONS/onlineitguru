@@ -1,6 +1,5 @@
 
 
-
 "use client";
 
 import React from 'react';
@@ -77,7 +76,6 @@ export default function JobOutlook({ sections, course }: JobOutlookProps) {
             }
         }
     } catch (e) {
-        console.error("Error parsing dynamic job outlook", e);
     }
 
     if (!growthRate && !opportunities && displayIndustries.length === 0 && displayRoles.length === 0) {

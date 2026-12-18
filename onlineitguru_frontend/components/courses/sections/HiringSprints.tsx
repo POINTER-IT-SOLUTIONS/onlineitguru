@@ -135,7 +135,6 @@ export default function HiringSprints({ course, sections }: { course: CourseDeta
             }));
         }
     } catch (e) {
-        console.error("Error parsing dynamic hiring sprints", e);
     }
 
     if (displayData.length === 0) {

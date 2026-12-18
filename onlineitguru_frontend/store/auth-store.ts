@@ -371,7 +371,6 @@ export const useAuthStore = create<AuthState>()(
                     useAuthStore.setState({ hasHydrated: true });
                 }
                 if (error) {
-                    console.error('[auth-store] Failed to rehydrate auth state:', error);
                 }
             },
         }

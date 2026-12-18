@@ -36,7 +36,6 @@ axiosClient.interceptors.response.use(
             if (error.config?.skipUnauthorizedHandler) {
                 return Promise.reject(error);
             }
-            console.warn('[axiosClient] 401 Unauthorized – clearing local token and session.');
             if (typeof window !== 'undefined') {
                 const tokenKey = process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? 'oit_auth_token';
                 localStorage.removeItem(tokenKey);

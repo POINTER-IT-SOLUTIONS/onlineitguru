@@ -257,9 +257,9 @@ export default function CourseBanner({ course }: CourseBannerProps) {
     const discountPercent = activeOffer ? activeOffer.discountPercentage : 0;
 
     return (
-        <section className="relative bg-indigo-50 text-slate-900 pt-28 md:pt-32 pb-6 lg:pb-8 overflow-hidden">
+        <section className="relative bg-indigo-50 text-slate-900 pt-28 md:pt-32 pb-6 lg:pb-8 overflow-x-hidden">
 
-            {/* ── Diagonal Dark Background Shape — desktop only ── */}
+            {/* ── Diagonal Dark Background Shape — tablet/desktop (lg+) ── */}
             <div
                 aria-hidden="true"
                 className="hidden lg:block absolute inset-0 pointer-events-none"
@@ -372,14 +372,52 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                             );
                         })()}
 
-                        {/* Stats Row, Watch Demo & Hero Cohort */}
+                        {/* Stats: 2+1 mobile+tablet, 3-row desktop (xl+); play centered mobile / beside lg+ */}
                         <div className="w-full">
                             <div className="flex flex-row flex-wrap items-start gap-2.5 w-full">
                                 <div className="flex flex-col gap-4 w-fit max-w-full min-w-0">
-                                    <div className="flex flex-row flex-wrap items-center gap-2.5">
+                                    {/* Mobile + tablet: 2 + 1, boxes sized to content */}
+                                    <div className="flex flex-col gap-2.5 w-fit max-w-full xl:hidden">
+                                        <div className="flex flex-row flex-wrap gap-2.5">
+                                            {stats.slice(0, 2).map(({ icon: Icon, value, label }, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="flex items-center gap-2.5 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl shadow-sm w-fit"
+                                                >
+                                                    <div className="h-7 w-7 rounded-lg bg-slate-100 flex items-center justify-center text-indigo-600 shrink-0">
+                                                        <Icon className="h-3.5 w-3.5" />
+                                                    </div>
+                                                    <div className="flex flex-col min-w-0">
+                                                        <span className="text-base font-semibold text-slate-900 leading-none">{value}</span>
+                                                        <span className="text-[10px] text-slate-500 tracking-widest font-bold mt-1 truncate">{label}</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        {stats[2] && (() => {
+                                            const { icon: Icon, value, label } = stats[2];
+                                            return (
+                                                <div className="flex items-center gap-2.5 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl shadow-sm w-fit">
+                                                    <div className="h-7 w-7 rounded-lg bg-slate-100 flex items-center justify-center text-indigo-600 shrink-0">
+                                                        <Icon className="h-3.5 w-3.5" />
+                                                    </div>
+                                                    <div className="flex flex-col min-w-0">
+                                                        <span className="text-base font-semibold text-slate-900 leading-none">{value}</span>
+                                                        <span className="text-[10px] text-slate-500 tracking-widest font-bold mt-1 truncate">{label}</span>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
+                                    </div>
+
+                                    {/* Desktop only: 3 content-sized boxes in a row */}
+                                    <div className="hidden xl:flex flex-row flex-wrap items-center gap-2.5 w-fit">
                                         {stats.map(({ icon: Icon, value, label }, i) => (
-                                            <div key={i} className="flex items-center gap-2.5 px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl shadow-sm">
-                                                <div className="h-7 w-7 rounded-lg bg-slate-200 flex items-center justify-center text-indigo-600 shrink-0">
+                                            <div
+                                                key={i}
+                                                className="flex items-center gap-2.5 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl shadow-sm w-fit"
+                                            >
+                                                <div className="h-7 w-7 rounded-lg bg-slate-100 flex items-center justify-center text-indigo-600 shrink-0">
                                                     <Icon className="h-3.5 w-3.5" />
                                                 </div>
                                                 <div className="flex flex-col min-w-0">
@@ -390,7 +428,7 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                         ))}
                                     </div>
 
-                                    {/* Hero Upcoming Cohort — width matches the three stats boxes */}
+                                    {/* Hero Upcoming Cohort — same width as stats block above */}
                                     {heroCohort && (
                                         <div className="p-[calc(0.875rem+5px)] rounded-2xl bg-white border border-slate-200 shadow-sm w-full">
                                             <div className="flex justify-between items-start gap-2">
@@ -425,10 +463,11 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                     )}
                                 </div>
 
-                                <div className="flex flex-col items-center gap-1.5 shrink-0 ml-10 sm:ml-14 lg:ml-16 self-center -mt-[7px]">
+                                <div className="flex flex-col items-center gap-1.5 w-full ml-0 mt-2 lg:w-auto lg:ml-10 xl:ml-16 lg:mt-0 lg:self-center lg:-mt-[7px] shrink-0">
                                     <button
                                         onClick={() => setShowDemo(true)}
                                         className="relative h-16 w-16 flex items-center justify-center group"
+                                        aria-label="Watch intro video"
                                     >
                                         <span className="absolute inset-0 rounded-full bg-purple-500/30 animate-ping" style={{ animationDuration: '1.8s' }} />
                                         <span className="absolute inset-[-6px] rounded-full bg-purple-500/15 animate-ping" style={{ animationDuration: '2.4s', animationDelay: '0.5s' }} />
@@ -440,13 +479,13 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                             <Play className="h-5 w-5 text-white fill-white translate-x-0.5" />
                                         </span>
                                     </button>
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Watch Intro Video</span>
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">Watch Intro Video</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* ─── Right: Desktop Enrollment Card (Compact Premium Dark) ─── */}
+                    {/* ─── Right: Enrollment Card — tablet + desktop (lg+) ─── */}
                     <div className="hidden lg:block relative z-10 lg:-mt-6">
                         <div className="relative bg-[#0f172a]/95 backdrop-blur-xl text-white rounded-2xl p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] border border-white/10 overflow-hidden group max-w-[330px] ml-auto">
 
@@ -512,35 +551,40 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                         </div>
                     </div>
 
-                    {/* ─── Mobile Enrollment Card (Premium Dark) ─── */}
-                    <div className="lg:hidden space-y-4">
-                        <div className="bg-[#0f172a]/90 backdrop-blur-lg text-white rounded-2xl p-6 shadow-2xl border border-white/10">
-                            <div className="flex items-baseline gap-2 mb-1 flex-wrap">
-                                <span className="text-3xl font-extrabold font-inter text-white">
-                                    ₹{displayPrice}
-                                </span>
-                                {discountPercent > 0 && (
-                                    <>
-                                        <span className="text-base text-slate-500 line-through">₹{originalPriceStr}</span>
-                                        <span className="text-sm font-bold text-pink-500">
-                                            {discountPercent}% OFF
-                                        </span>
-                                    </>
+                    {/* ─── Mobile Enrollment Card — same design as desktop ─── */}
+                    <div className="lg:hidden relative z-10 flex justify-center">
+                        <div className="relative bg-[#0f172a]/95 backdrop-blur-xl text-white rounded-2xl p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] border border-white/10 overflow-hidden group w-full max-w-[330px]">
+                            <div className="space-y-2.5">
+                                <div>
+                                    <p className="text-[13px] font-black tracking-[0.15em] bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent uppercase flex justify-center mb-2">
+                                        Self-Paced Learning
+                                    </p>
+                                    <div className="flex items-baseline gap-2 flex-wrap">
+                                        <span className="text-3xl font-black font-inter text-white">₹{displayPrice}</span>
+                                        {discountPercent > 0 && (
+                                            <>
+                                                <span className="text-base text-slate-500 line-through font-medium">₹{originalPriceStr}</span>
+                                                <span className="text-xs font-black text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded-full border border-rose-400/20">
+                                                    {discountPercent}% OFF
+                                                </span>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {activeOffer && activeOffer.toDate && (
+                                    <OfferCountdown toDate={activeOffer.toDate} variant="purple" />
                                 )}
-                            </div>
-                            <div className="space-y-4 mt-4">
+
                                 <Button
                                     onClick={() => router.push(`/enroll?courseId=${course.id}&price=${displayPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${originalSelfPaced}&discount=${discountPercent}&slug=${course.slug || ''}`)}
-                                    size="lg"
-                                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold text-base cursor-pointer"
+                                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-black text-sm py-4 rounded-xl shadow-[0_10px_20px_-10px_rgba(99,102,241,0.4)] transition-all active:scale-[0.98] uppercase tracking-wider"
                                 >
                                     Enroll Now
                                 </Button>
 
-
-                                <div className="pt-3 border-t border-white/5">
-                                    <p className="text-xs font-bold uppercase tracking-wider mb-3 bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">This course includes</p>
-                                    <ul className="space-y-2.5">
+                                <div className="pt-2 border-t border-white/5">
+                                    <ul className="space-y-1.5">
                                         {[
                                             { icon: Video, text: `${course.duration || "40"} hours high-quality videos` },
                                             { icon: MonitorCloud, text: `${course.liveProjects || "2"} Hands-on projects` },
@@ -549,11 +593,11 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                             { icon: Smartphone, text: "Access on your computer or mobile" },
                                             { icon: Award, text: "Get certificate on course completion" },
                                         ].map((item, i) => (
-                                            <li key={i} className="flex items-center gap-2.5 text-xs text-slate-300 font-medium group/item">
-                                                <div className="flex-shrink-0 h-6 w-6 rounded-lg bg-white/5 flex items-center justify-center text-purple-400/80 group-hover/item:bg-purple-500/10 group-hover/item:text-purple-300 transition-colors">
+                                            <li key={i} className="flex items-center gap-2 text-xs text-slate-300 font-medium group/item">
+                                                <div className="flex-shrink-0 h-5 w-5 rounded-lg bg-white/5 flex items-center justify-center text-purple-400/80 group-hover/item:bg-purple-500/10 group-hover/item:text-purple-300 transition-colors">
                                                     <item.icon className="h-3 w-3" />
                                                 </div>
-                                                <span className="text-xs font-medium leading-tight text-purple-200/90">{item.text}</span>
+                                                <span className="text-sm font-medium leading-tight text-purple-200/90">{item.text}</span>
                                             </li>
                                         ))}
                                     </ul>
@@ -563,7 +607,7 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                     onClick={() => setIsFreeTrialOpen(true)}
                                     variant="outline"
                                     size="sm"
-                                    className="w-full border-white/40 bg-white text-slate-900 font-bold py-4 rounded-xl transition-all text-[13px] cursor-pointer hover:bg-slate-100 hover:text-slate-900"
+                                    className="w-full border-white/40 bg-white text-slate-900 font-bold py-3 rounded-xl transition-all text-[13px] cursor-pointer hover:bg-slate-100 hover:text-slate-900"
                                 >
                                     Get Free Trial
                                 </Button>

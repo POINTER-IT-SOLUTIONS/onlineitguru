@@ -103,7 +103,6 @@ export default function PaymentManagement() {
                     setSelectedPayment(res.data);
                 }
             } catch (err) {
-                console.error("Failed to fetch payment details:", err);
             } finally {
                 setIsDetailLoading(false);
             }

@@ -254,8 +254,6 @@ export const fetchAdminPaymentById = async (id: string): Promise<AdminResponse<a
     return response.data;
 };
 
-
-
 export const fetchAdminCourseTemplates = async (): Promise<AdminResponse<CourseTemplateItem[]>> => {
     const response = await axiosClient.get<AdminResponse<CourseTemplateItem[]>>(`/admin/course-templates`);
     return response.data;
@@ -280,8 +278,6 @@ export const deleteAdminCourseTemplate = async (id: string): Promise<AdminRespon
     const response = await axiosClient.delete<AdminResponse<any>>(`/admin/course-templates/${id}`);
     return response.data;
 };
-
-
 
 export const fetchAdminSections = async (page: number = 1, limit: number = 10, search?: string): Promise<AdminResponse<any>> => {
     let url = `/admin/sections?page=${page}&limit=${limit}`;
@@ -312,8 +308,6 @@ export const deleteAdminSection = async (id: string): Promise<AdminResponse<any>
     return response.data;
 };
 
-
-
 export const fetchPublicSeo = async (params: { path?: string; object?: string; objectId?: string }): Promise<AdminResponse<any>> => {
     try {
         let url = `/public/seo?`;
@@ -331,7 +325,6 @@ export const fetchPublicSeo = async (params: { path?: string; object?: string; o
         }
         return response.data;
     } catch (error) {
-        console.warn("[fetchPublicSeo] Failed to fetch SEO data:", error);
         return { success: false, message: "Failed to fetch SEO configuration", data: null };
     }
 };

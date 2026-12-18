@@ -121,7 +121,6 @@ const getTemplateData = (template: any) => {
                 courseDetails = parsed.courseDetails || {};
                 courseSections = parsed.courseSections || [];
             } catch (e) {
-                console.error("Failed to parse template.data string:", e);
             }
         } else if (typeof template.data === 'object') {
             courseDetails = template.data.courseDetails || {};
@@ -222,7 +221,6 @@ export default function CourseSections({
             const url = await uploadFileToS3(file, "sections");
             updateContentValue(rowIdx, fieldName, url);
         } catch (err: any) {
-            console.error("Matrix S3 upload failed:", err);
             setMatrixUploadError(`[Row ${rowIdx + 1}] ${err.message || "Upload failed."}`);
         } finally {
             setMatrixUploading(null);
@@ -514,7 +512,6 @@ export default function CourseSections({
                         ? JSON.parse(matchedPreset.fields) 
                         : matchedPreset.fields;
                 } catch (e) {
-                    console.error("Failed to parse matchedPreset fields:", e);
                 }
             }
         }

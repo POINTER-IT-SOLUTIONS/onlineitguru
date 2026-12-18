@@ -115,7 +115,6 @@ export default function TutorialManagement() {
         }
     }, [fetchContentList, fetchCategories, adminCategories.length, page, debouncedSearch]);
 
-
     const handlePageChange = (newPage: number) => {
         if (newPage < 1) return;
         setPage(newPage);
@@ -448,8 +447,6 @@ export default function TutorialManagement() {
         }
     };
 
-
-
     const formatDateTimeForMySQL = (dateStr: string | null | undefined): string => {
         if (!dateStr) return "";
         
@@ -628,7 +625,6 @@ export default function TutorialManagement() {
             const url = await uploadFileToS3(file, "tutorials");
             setFormData(prev => ({ ...prev, featureImage: url }));
         } catch (err: any) {
-            console.error("S3 upload failed:", err);
             setUploadError(err.message || "Failed to upload image. Please try again.");
         } finally {
             setIsUploading(false);

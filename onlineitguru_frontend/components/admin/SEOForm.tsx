@@ -138,8 +138,6 @@ export default function SEOForm({
 
                 // 2. Fetch SEO configuration for this object
                 const res = await fetchPublicSeo({ object: objectType, objectId });
-                console.log("DEBUG SEOForm res:", res);
-                console.log("DEBUG SEOForm res.data:", res?.data);
                 let seoPage: SeoPageItem | undefined = res?.data?.page;
                 let finalRes = res;
 
@@ -150,7 +148,6 @@ export default function SEOForm({
                         finalRes = pathRes;
                     }
                 }
-                console.log("DEBUG SEOForm seoPage:", seoPage);
 
                 if (seoPage) {
                     setSeoRecordId(seoPage.id);
@@ -183,7 +180,6 @@ export default function SEOForm({
                     // Map loaded metaTags values
                     const initialMetas: Record<number, string> = {};
                     const backendMetaTags = seoPage?.metaTags || finalRes?.data?.metaTags;
-                    console.log("DEBUG SEOForm backendMetaTags:", backendMetaTags);
                     if (backendMetaTags) {
                         backendMetaTags.forEach((m: any) => {
                             const tagId = m.seoMetaTagId || m.seo_meta_tag_id || m.metaTagId || m.meta_tag_id || m.id;
@@ -192,13 +188,11 @@ export default function SEOForm({
                             }
                         });
                     }
-                    console.log("DEBUG SEOForm initialMetas:", initialMetas);
                     setMetaTagsValues(initialMetas);
                 } else {
                     initializeDefaults();
                 }
             } catch (err) {
-                console.error("Error loading SEO data, initializing defaults:", err);
                 initializeDefaults();
             } finally {
                 setIsLocalLoading(false);

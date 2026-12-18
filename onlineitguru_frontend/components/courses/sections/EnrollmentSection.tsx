@@ -84,7 +84,6 @@ export default function EnrollmentSection({ course, sections }: { course: Course
                     setApiBatches(relevantBatches);
                 }
             } catch (e) {
-                console.error("Failed to fetch upcoming batches", e);
             }
         }
         fetchBatches();

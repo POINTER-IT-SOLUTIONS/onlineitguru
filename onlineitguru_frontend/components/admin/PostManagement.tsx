@@ -147,7 +147,6 @@ export default function PostManagement() {
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [page, setPage] = useState(1);
 
-
     const handleEditorImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -159,7 +158,6 @@ export default function PostManagement() {
             const url = await uploadFileToS3(file, "blogs/editor");
             setImageData(prev => ({ ...prev, src: url }));
         } catch (err: any) {
-            console.error("Editor S3 upload failed:", err);
             setEditorImageUploadError(err.message || "Failed to upload image. Please try again.");
         } finally {
             setIsEditorImageUploading(false);
@@ -185,7 +183,6 @@ export default function PostManagement() {
             const url = await uploadFileToS3(file, "blogs/videos");
             setVideoData(prev => ({ ...prev, src: url }));
         } catch (err: any) {
-            console.error("Video S3 upload failed:", err);
             setVideoUploadError(err.message || "Failed to upload video. Please try again.");
         } finally {
             setIsVideoUploading(false);
@@ -328,7 +325,6 @@ export default function PostManagement() {
                                 }
                             })
                             .catch(err => {
-                                console.error("Paste upload failed:", err);
                             });
                         return true;
                     }
@@ -731,7 +727,6 @@ export default function PostManagement() {
                 const s3Url = await uploadFileToS3(file, "blogs/editor");
                 updatedHtml = updatedHtml.split(fullBase64).join(s3Url);
             } catch (e) {
-                console.error("Failed to auto-upload base64 image:", e);
             }
         }
         return updatedHtml;
@@ -872,7 +867,6 @@ export default function PostManagement() {
             const url = await uploadFileToS3(file, "blogs");
             setFormData(prev => ({ ...prev, featureImage: url }));
         } catch (err: any) {
-            console.error("S3 upload failed:", err);
             setUploadError(err.message || "Failed to upload image. Please try again.");
         } finally {
             setIsUploading(false);

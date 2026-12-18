@@ -59,7 +59,6 @@ export default function CorporateContactSection() {
                 alert(res.message || "Failed to submit request. Please try again.");
             }
         } catch (error) {
-            console.error("Custom submit error:", error);
             alert("An error occurred. Please try again.");
         } finally {
             setIsSubmitting(false);

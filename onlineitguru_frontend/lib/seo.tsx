@@ -82,12 +82,7 @@ export const getSeoByPath = cache(async (path: string): Promise<SeoResponseData 
     if (!res.ok) return null;
     const payload = await res.json();
     return payload?.data || null;
-  } catch (error: any) {
-    if (error.name === 'AbortError' || error.name === 'TimeoutError') {
-      console.warn(`[SEO] Request timed out for path: ${path}`);
-    } else {
-      console.warn(`[SEO] Unable to fetch SEO for path ${path}: ${error?.message || 'Network error'}`);
-    }
+  } catch {
     return null;
   }
 });
@@ -219,7 +214,6 @@ export const fetchResourceDetailServer = cache(async (type: string, slug: string
       return items.find((item: any) => item.slug === slug || item.slug === altSlug || item.slug.replace(/\.html$/i, '') === cleanSlug) || items[0] || null;
     }
   } catch (error) {
-    console.error(`[SEO] Failed to fetch resource server-side (${type}/${slug}):`, error);
   }
   return null;
 });
@@ -246,7 +240,6 @@ export const fetchCategoryDetailServer = cache(async (slug: string): Promise<any
       return list.find((c: any) => c.slug === slug) || null;
     }
   } catch (error) {
-    console.error(`[SEO] Failed to fetch category server-side (${slug}):`, error);
   }
   return null;
 });
@@ -264,7 +257,6 @@ export const fetchPublicPagesServer = cache(async (): Promise<any[]> => {
       return data?.data || [];
     }
   } catch (error) {
-    console.error(`[SEO] Failed to fetch public pages server-side:`, error);
   }
   return [];
 });

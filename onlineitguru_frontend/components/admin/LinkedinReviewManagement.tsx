@@ -54,7 +54,6 @@ export default function LinkedinReviewManagement() {
             const url = await uploadFileToS3(file, "reviews");
             setReviewerAvatarUrl(url);
         } catch (err: any) {
-            console.error("S3 upload failed:", err);
             setUploadError(err.message || "Failed to upload image. Please try again.");
         } finally {
             setIsUploading(false);

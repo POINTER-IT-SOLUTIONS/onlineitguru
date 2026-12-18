@@ -186,12 +186,9 @@ useEffect(() => {
         courseId,
         email,
       });
-      if (process.env.NODE_ENV !== "production") {
-        console.log("[Tracker 💰 Payment Success] Dispatched to DataLayer & Tracking:", { paidAmount, courseTitle, slug, email });
-      }
     })
-    .catch((err) => {
-      console.error("[Tracker] Failed to dispatch payment_success event:", err);
+    .catch(() => {
+      // Ignore tracking errors
     });
 }, [isPaid, paymentId, paymentData]);
 

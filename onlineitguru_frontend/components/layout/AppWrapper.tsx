@@ -89,14 +89,11 @@ export default function AppWrapper({
 
             if (token) {
                 if (isJwtExpired(token)) {
-                    console.warn("[AppWrapper] Token expired. Logging out.");
                     logout();
                 } else {
-                    console.log("[AppWrapper] Verifying token and refreshing profile on app load...");
                     await loginWithToken(token);
                 }
             } else if (user) {
-                console.warn("[AppWrapper] No token found but cached user exists. Logging out.");
                 logout();
             }
         };

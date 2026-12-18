@@ -437,7 +437,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         }
     },
 
-
     fetchCourseById: async (id: string) => {
         set({ isLoading: true, error: null });
         try {
@@ -486,7 +485,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
                             }
                         }
                     } catch (e) {
-                        console.error("Failed to fetch existing course sections for update", e);
                     }
                 }
             }
@@ -1008,7 +1006,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         set({ isLoading: true, error: null });
         try {
             const response = await fetchAdminPaymentsList(page, limit, search, status, type);
-            console.log("[useAdminStore:fetchPaymentsList] API Response:", response);
             if (response && response.success) {
                 let items: any[] = [];
                 let pagination = null;
@@ -1050,7 +1047,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
                 });
             }
         } catch (error: any) {
-            console.error("[useAdminStore:fetchPaymentsList] Error:", error);
             const errMsg = error.response?.data?.message || error.message || "Failed to fetch payments";
             set({ error: errMsg, isLoading: false });
         }
@@ -1188,7 +1184,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
                         });
 
                         if (needsMigration) {
-                            console.log(`[Migration] Migrating course template "${template.title}" (${template.id}) to include top-level section_id properties.`);
                             const payload = {
                                 title: template.title,
                                 courseDetails,
@@ -1196,7 +1191,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
                             };
                             updateAdminCourseTemplate(template.id, payload).then((res) => {
                                 if (res.success) {
-                                    console.log(`[Migration] Successfully updated course template "${template.title}"`);
                                     fetchAdminCourseTemplates().then((refreshRes) => {
                                         if (refreshRes.success) {
                                             set({ adminCourseTemplates: refreshRes.data || [] });
@@ -1204,7 +1198,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
                                     });
                                 }
                             }).catch(err => {
-                                console.error(`[Migration] Failed to migrate template "${template.title}":`, err);
                             });
                         }
                     }
@@ -1985,7 +1978,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
             }
             return [];
         } catch (error) {
-            console.error("Failed to fetch public batches", error);
             return [];
         }
     },

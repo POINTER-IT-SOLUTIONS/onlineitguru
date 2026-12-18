@@ -38,7 +38,6 @@ ${urlElements}
       },
     });
   } catch (error) {
-    console.error("Failed to generate sitemap XML:", error);
     return new NextResponse("Error generating sitemap", { status: 500 });
   }
 }

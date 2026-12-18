@@ -7,7 +7,6 @@ async function fetchAllItems(apiUrl: string, path: string): Promise<any[]> {
         // Fetch first page
         const res = await fetch(`${apiUrl}${path}?page=1&limit=${limit}`, { next: { revalidate: 3600 } });
         if (!res.ok) {
-            console.error(`Failed to fetch page 1 for ${path}: Status ${res.status}`);
             return [];
         }
         const payload = await res.json();
@@ -31,7 +30,6 @@ async function fetchAllItems(apiUrl: string, path: string): Promise<any[]> {
                             return [];
                         })
                         .catch((err) => {
-                            console.error(`Error fetching page ${page} for ${path}:`, err);
                             return [];
                         })
                 );
@@ -44,7 +42,6 @@ async function fetchAllItems(apiUrl: string, path: string): Promise<any[]> {
             }
         }
     } catch (e) {
-        console.error(`Failed to fetch items for sitemap at ${path}:`, e);
     }
     return allItems;
 }
@@ -85,7 +82,6 @@ export async function getSitemapData(): Promise<MetadataRoute.Sitemap> {
                 }));
         }
     } catch (e) {
-        console.error("Failed to fetch categories for sitemap:", e);
     }
 
     // 3. Fetch dynamic blogs

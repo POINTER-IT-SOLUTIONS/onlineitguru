@@ -102,7 +102,6 @@ export default function UpcomingBatchManagement() {
                 setBatches(sortedItems);
             }
         } catch (error) {
-            console.error("Failed to fetch batches:", error);
         } finally {
             setIsLoading(false);
         }
@@ -147,7 +146,6 @@ export default function UpcomingBatchManagement() {
             await axiosClient.delete(`/admin/upcoming-batches/${id}`);
             fetchBatches();
         } catch (error) {
-            console.error("Delete failed:", error);
             alert("Failed to delete batch");
         }
     };

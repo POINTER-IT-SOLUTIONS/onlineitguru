@@ -14,6 +14,5 @@ export async function triggerRevalidation(paths: string[], tags?: string[]) {
       } catch (_) {}
     }
   } catch (e) {
-    console.error('[Revalidate] Failed to trigger cache revalidation:', e);
   }
 }

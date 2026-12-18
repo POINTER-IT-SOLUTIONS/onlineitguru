@@ -201,7 +201,6 @@ export default function TrainerManagement() {
                 }
             }
         } catch (err: any) {
-            console.error("Failed to load trainers:", err);
             setErrorMessage(err.message || "Failed to load trainers.");
         } finally {
             setIsLoading(false);
@@ -233,7 +232,6 @@ export default function TrainerManagement() {
             const url = await uploadFileToS3(file, "trainers");
             setForm(prev => ({ ...prev, image: url }));
         } catch (err: any) {
-            console.error("Trainer image upload failed:", err);
             setUploadError(err.message || "Failed to upload image. Please enter a direct image URL instead.");
         } finally {
             setIsUploading(false);
@@ -347,7 +345,6 @@ export default function TrainerManagement() {
             setIsDialogOpen(false);
             loadTrainers();
         } catch (err: any) {
-            console.error("Save trainer failed:", err);
             setErrorMessage(err.message || "Failed to save trainer.");
         } finally {
             setIsSubmitting(false);
@@ -363,7 +360,6 @@ export default function TrainerManagement() {
             setDeleteTarget(null);
             loadTrainers();
         } catch (err: any) {
-            console.error("Delete trainer failed:", err);
             setErrorMessage(err.message || "Failed to delete trainer.");
         } finally {
             setIsDeleting(false);

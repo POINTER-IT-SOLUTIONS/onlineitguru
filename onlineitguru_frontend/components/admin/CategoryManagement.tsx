@@ -64,7 +64,6 @@ export default function CategoryManagement({ onViewCourses }: { onViewCourses?: 
             const url = await uploadFileToS3(file, "categories");
             setForm(prev => ({ ...prev, image: url }));
         } catch (err: any) {
-            console.error("S3 upload failed:", err);
             setUploadError(err.message || "Failed to upload image. Please try again.");
         } finally {
             setIsUploading(false);

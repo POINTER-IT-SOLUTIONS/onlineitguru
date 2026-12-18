@@ -103,7 +103,6 @@ export default function EnrollCheckoutForm() {
       }
       return false;
     } catch (err) {
-      console.error("Failed to check email existence:", err);
       return false;
     } finally {
       setIsCheckingEmail(false);
@@ -270,7 +269,6 @@ export default function EnrollCheckoutForm() {
 
       setActiveStep(2);
     } catch (error) {
-      console.error("Error during lead capture:", error);
       setActiveStep(2);
     } finally {
       setIsCapturingLead(false);

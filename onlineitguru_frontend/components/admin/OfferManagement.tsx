@@ -143,7 +143,6 @@ export default function OfferManagement() {
                 }
             }
         } catch (err) {
-            console.error("Error checking date overlap:", err);
         }
         return null;
     };

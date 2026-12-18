@@ -47,7 +47,6 @@ export default function CreateCourseForm({ courseToEdit, prefillFromTemplate, on
             const url = await uploadFileToS3(file, "courses");
             setFormData(prev => ({ ...prev, previewImage: url }));
         } catch (err: any) {
-            console.error("S3 upload failed:", err);
             setUploadError(err.message || "Failed to upload image. Please try again.");
         } finally {
             setIsUploading(false);
@@ -265,7 +264,6 @@ export default function CreateCourseForm({ courseToEdit, prefillFromTemplate, on
             description: formData.courseOverview || "",
         };
 
-        console.log("[CreateCourseForm] Submitting course payload:", payload);
 
         let res;
         if (courseToEdit) {

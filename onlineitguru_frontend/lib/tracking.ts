@@ -217,15 +217,8 @@ export function trackEvent(
 
             const postbackUrl = `https://exchange.appnerve.net/postback/${config.postbackId}?secret=${config.secret}&event=${eventName}&value=${value}&clickid=${clickId}&domain=onlineitguru.com&subid1=${courseTitleEnc}&subid2=${courseIdEnc}&subid3=${emailEnc}&subid4=${pageUrl}&subid5=success&sale_amount=${value}`;
 
-            if (process.env.NODE_ENV !== "production") {
-                console.log(`[Tracker 🚀 Appnerve] Firing "${eventName}" for ${rawSlug}:`, postbackUrl);
-            }
             const img = new Image();
             img.src = postbackUrl;
-        } else {
-            if (process.env.NODE_ENV !== "production") {
-                console.log(`[Tracker ℹ️ Appnerve] Event "${eventName}" triggered (No clickid stored for organic user).`);
-            }
         }
 
         // 2. Google DoubleClick Floodlight / Activity Tag Pixel
@@ -235,13 +228,10 @@ export function trackEvent(
             const ord = Math.floor(Math.random() * 10000000000000);
             const doubleClickUrl = `https://ad.doubleclick.net/ddm/activity/src=17268197;type=invmedia;cat=${doubleClickCat};dc_lat=;dc_rdid=;tag_for_child_directed_treatment=;tfua=;npa=;gdpr=\${GDPR};gdpr_consent=\${GDPR_CONSENT_755};ord=${ord}?`;
 
-            if (process.env.NODE_ENV !== "production") {
-                console.log(`[Tracker 🎯 DoubleClick] Firing "${eventName}" (cat=${doubleClickCat}) for ${rawSlug}:`, doubleClickUrl);
-            }
             const dcImg = new Image();
             dcImg.src = doubleClickUrl;
         }
-    } catch (e) {
-        console.error("[Tracker] Event tracking error:", e);
+    } catch {
+        // Tracking failures should never break the user flow
     }
 }

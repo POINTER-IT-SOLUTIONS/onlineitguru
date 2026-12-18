@@ -587,7 +587,6 @@ export const useHomeStore = create<HomeState>()(
         },
 
         fetchCoursesByCategory: async (slug, page = 1) => {
-          console.log("[homeStore] fetchCoursesByCategory called with slug:", slug, "page:", page);
           set((s) => ({ loading: { ...s.loading, categoryCourses: true }, error: null }));
           try {
             if (get().allActiveCourses.length === 0) {
@@ -629,7 +628,6 @@ export const useHomeStore = create<HomeState>()(
             const startIndex = (page - 1) * limit;
             const paginatedItems = filtered.slice(startIndex, startIndex + limit);
 
-            console.log("[homeStore] filtered count in memory:", total, paginatedItems.map(p => p.title));
 
             set((s) => ({
               categoryCoursesPage: {
@@ -644,7 +642,6 @@ export const useHomeStore = create<HomeState>()(
               loading: { ...s.loading, categoryCourses: false },
             }));
           } catch (err: any) {
-            console.error("[homeStore] fetchCoursesByCategory failed:", err);
             set((s) => ({
               error: err?.response?.data?.message || 'Failed to load courses',
               loading: { ...s.loading, categoryCourses: false },
@@ -675,7 +672,6 @@ export const useHomeStore = create<HomeState>()(
 
             set({ allActiveCourses: mapped });
           } catch (err) {
-            console.error("[homeStore] fetchAllActiveCourses failed:", err);
           }
         },
 
@@ -939,7 +935,6 @@ export const useHomeStore = create<HomeState>()(
               set({ globalOffer: null });
             }
           } catch (err) {
-            console.error('Failed to fetch global offer', err);
           }
         },
 
@@ -1088,7 +1083,6 @@ export const useHomeStore = create<HomeState>()(
                 set({ trainers: data.data.featuredTrainers });
               }
             } catch {
-              console.error('Failed to load trainers', err);
             }
           }
         },
@@ -1165,10 +1159,8 @@ export const useHomeStore = create<HomeState>()(
                   return match;
                 }
               } catch (fallbackErr) {
-                console.error(`Fallback failed for ${type} by slug`, fallbackErr);
               }
             }
-            console.error(`Failed to fetch ${type} by slug`, err);
             return null;
           }
         },
@@ -1251,7 +1243,6 @@ export const useHomeStore = create<HomeState>()(
               set({ myEnrollments: response.data || [] });
             }
           } catch (err: any) {
-            console.error('Failed to fetch enrollments', err);
           } finally {
             set((s) => ({ loading: { ...s.loading, payment: false } }));
           }
@@ -1265,7 +1256,6 @@ export const useHomeStore = create<HomeState>()(
               set({ myProfile: response.data || null });
             }
           } catch (err: any) {
-            console.error('Failed to fetch user profile', err);
           } finally {
             set((s) => ({ loading: { ...s.loading, payment: false } }));
           }
@@ -1339,7 +1329,6 @@ export const useHomeStore = create<HomeState>()(
             }
             return null;
           } catch (err) {
-            console.error('Failed to fetch LinkedIn authorization URL', err);
             return null;
           }
         },
@@ -1351,7 +1340,6 @@ export const useHomeStore = create<HomeState>()(
             }
             return null;
           } catch (err) {
-            console.error('Failed to fetch Google authorization URL', err);
             return null;
           }
         },
@@ -1435,10 +1423,8 @@ export const useHomeStore = create<HomeState>()(
               combined = [...combined, ...mappedCourseReviews];
             }
 
-            console.log("🔗 [Verified Learner & LinkedIn Reviews]:", combined);
             set({ publicLinkedinReviews: combined });
           } catch (err) {
-            console.error('Failed to fetch public LinkedIn reviews', err);
             set({ publicLinkedinReviews: [] });
           }
         },
@@ -1447,7 +1433,6 @@ export const useHomeStore = create<HomeState>()(
             const data = await submitCourseReview(reviewData);
             return data;
           } catch (err: any) {
-            console.error('Failed to submit course review', err);
             return {
               success: false,
               message: err?.response?.data?.message || 'Failed to submit review'
@@ -1508,7 +1493,6 @@ export const useHomeStore = create<HomeState>()(
 
             set({ courseReviewStats: stats });
           } catch (err) {
-            console.error('Failed to fetch course review stats', err);
           }
         },
       }), {

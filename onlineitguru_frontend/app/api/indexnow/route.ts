@@ -46,7 +46,6 @@ async function handleIndexNowSubmission() {
       keyLocation: `https://${host}/${key}.txt`,
     });
   } catch (error: any) {
-    console.error("IndexNow submission error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

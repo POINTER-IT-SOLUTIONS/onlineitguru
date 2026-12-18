@@ -67,7 +67,6 @@ export default function SkillsAndTools({ sections, courseName }: SkillsAndToolsP
                 .filter(t => t.name);
         }
     } catch (e) {
-        console.error("Error parsing dynamic skills and tools", e);
     }
 
     if (displaySkills.length === 0 && displayTools.length === 0) {
