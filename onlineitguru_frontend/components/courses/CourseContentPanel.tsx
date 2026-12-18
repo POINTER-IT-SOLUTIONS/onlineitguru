@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
     BookOpen, Layers, Video, Calendar, HelpCircle,
     Star, Award, ChevronRight, Lock, PlayCircle,
-    CheckCircle2, Users, MapPin, Clock3,
+    CheckCircle2, Users, MapPin,
     BarChart2, TrendingUp, Zap, MessageSquare,
     BadgeCheck, Phone, Download,
     Monitor, Layout, Target, ListChecks, Briefcase,
@@ -13,7 +13,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CourseDetail, CourseSection, useHomeStore } from "@/store/homeStore";
-import OfferCountdown from "./OfferCountdown";
 import {
     Accordion,
     AccordionContent,
@@ -242,33 +241,8 @@ export default function CourseContentPanel({ course, sections, }: Props) {
                                 </ul>
                             </nav>
 
-                            {/* Enrollment / Offer Card */}
-                            {activeOffer && activeOffer.discountPercentage > 0 ? (
-                                <div className="mt-6 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4 text-slate-800 relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                                        <Clock3 className="h-24 w-24 text-rose-500" />
-                                    </div>
-                                    <div className="space-y-2 text-center relative z-10">
-                                        <h5 className="text-xs font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent animate-pulse">
-                                            {activeOffer.message || `Enroll today and save ${activeOffer.discountPercentage}% off on your course tuition fees.`}
-                                        </h5>
-                                    </div>
-                                    {activeOffer.toDate && (
-                                        <OfferCountdown toDate={activeOffer.toDate} variant="purple" />
-                                    )}
-                                    <Button
-                                        className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold py-5 rounded-xl shadow-[0_4px_15px_rgba(99,102,241,0.3)] border-0 active:scale-95 transition-all cursor-pointer"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            const selfPacedDiscountPct = activeOffer.discountPercentage;
-                                            const discountedSelfPacedPrice = Math.round(priceNum * (1 - selfPacedDiscountPct / 100));
-                                            router.push(`/enroll?courseId=${course.id}&price=${discountedSelfPacedPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${priceNum}&discount=${selfPacedDiscountPct}&slug=${course.slug || ''}`);
-                                        }}
-                                    >
-                                        Enroll Now
-                                    </Button>
-                                </div>
-                            ) : (
+                            {/* Enrollment card — limited-period offer box hidden */}
+                            {!(activeOffer && activeOffer.discountPercentage > 0) && (
                                 <div className="mt-6 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4 text-slate-800 relative overflow-hidden">
                                     <div className="space-y-1 text-center">
                                         <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Self-Paced Training</p>

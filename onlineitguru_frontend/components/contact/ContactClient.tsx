@@ -104,7 +104,7 @@ export default function ContactClient() {
                   Ready to Transform Your Career?
                 </h2>
                 <p className="text-gray-400 text-lg mb-8">
-                  Take the first step towards your dream career. Our counselors are here to guide you through every step of the journey.
+                  Take the first step towards your dream career. our advisors are here to guide you through every step of the journey.
                 </p>
               </motion.div>
               

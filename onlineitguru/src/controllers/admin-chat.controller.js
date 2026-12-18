@@ -7,7 +7,7 @@ const listSessions = asyncHandler(async (req, res) => {
 });
 
 const getSummary = asyncHandler(async (req, res) => {
-  const data = await adminChatService.getSummary();
+  const data = await adminChatService.getSummary(req.query?.day);
   res.status(200).json({ success: true, data });
 });
 

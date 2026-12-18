@@ -8,7 +8,6 @@ import {
   CheckCircle2, 
   Star, 
   ShieldCheck, 
-  GraduationCap,
   Linkedin
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -191,14 +190,14 @@ function ReviewCardItem({ card, isHighlighted }: { card: ModalReview; isHighligh
 
   return (
     <div
-      className={`w-full h-[148px] rounded-2xl p-3.5 flex flex-col justify-between transition-all duration-500 shrink-0 select-none relative overflow-hidden ${
+      className={`w-full min-h-[160px] h-auto rounded-2xl p-3.5 pb-4 flex flex-col transition-all duration-500 shrink-0 select-none relative overflow-hidden ${
         isHighlighted
           ? "bg-gradient-to-br from-[#0f1d3d] via-[#142650] to-[#0c1630] border-2 border-cyan-400 shadow-[0_8px_30px_rgba(6,182,212,0.28)] ring-1 ring-cyan-400/40 text-white"
           : "bg-[#0b1328]/95 border border-slate-700/60 shadow-lg text-slate-200 opacity-85"
       }`}
     >
       {/* Top Header: Avatar + User Info + Star Rating + LinkedIn Icon */}
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 shrink-0">
         {/* Avatar with circular LinkedIn badge */}
         <div className="relative shrink-0">
           {currentAvatar ? (
@@ -259,8 +258,8 @@ function ReviewCardItem({ card, isHighlighted }: { card: ModalReview; isHighligh
         </div>
       </div>
 
-      {/* Review quote content */}
-      <p className="text-[11px] sm:text-xs text-slate-300 leading-snug line-clamp-3 font-normal mt-1.5">
+      {/* Review quote — grows with content, no scrollbar/clip */}
+      <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed font-normal mt-2 pb-1 break-words">
         &ldquo;{card.quote}&rdquo;
       </p>
 
@@ -285,6 +284,8 @@ export default function LeadCaptureModal({
   showCourseSelect = false,
   onSuccess
 }: LeadCaptureModalProps) {
+  const [logoFailed, setLogoFailed] = useState(false);
+
   // Fetch real reviews from store (same as Home page)
   const fetchPublicLinkedinReviews = useHomeStore((s) => s.fetchPublicLinkedinReviews);
   const publicReviews = useHomeStore((s) => s.publicLinkedinReviews);
@@ -332,7 +333,6 @@ export default function LeadCaptureModal({
   }));
 
   const [currentCounter, setCurrentCounter] = useState(1);
-  const [isSliding, setIsSliding] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
 
   const nextIndexRef = useRef(3);
@@ -355,33 +355,26 @@ export default function LeadCaptureModal({
     }
   }, [reviewsList]);
 
-  // Smooth continuous slide from top to bottom every 3.8s
+  // Rotate two content-sized cards with a fade (no measure/resize glitch)
   useEffect(() => {
     if (!isOpen || isPaused) return;
 
     const timer = setInterval(() => {
-      // 1. Start smooth downward slide
-      setIsSliding(true);
+      const list = reviewsListRef.current;
+      if (!list || list.length === 0) return;
 
-      // 2. Complete slide after 700ms and advance queue
-      setTimeout(() => {
-        const list = reviewsListRef.current;
-        if (!list || list.length === 0) return;
+      const currNext = nextIndexRef.current;
+      const nextReview = (list[currNext % list.length] || DEFAULT_REVIEWS[0]) as ModalReview;
 
-        const currNext = nextIndexRef.current;
-        const nextReview = (list[currNext % list.length] || DEFAULT_REVIEWS[0]) as ModalReview;
+      setCardQueue((prev) => ({
+        incoming: nextReview,
+        slot1: prev.incoming,
+        slot2: prev.slot1,
+        exiting: prev.slot2,
+      }));
 
-        setCardQueue((prev) => ({
-          incoming: nextReview,
-          slot1: prev.incoming,
-          slot2: prev.slot1,
-          exiting: prev.slot2,
-        }));
-
-        nextIndexRef.current = (currNext + 1) % list.length;
-        setCurrentCounter((prev) => (prev % list.length) + 1);
-        setIsSliding(false);
-      }, 700);
+      nextIndexRef.current = (currNext + 1) % list.length;
+      setCurrentCounter((prev) => (prev % list.length) + 1);
     }, 3800);
 
     return () => clearInterval(timer);
@@ -405,19 +398,21 @@ export default function LeadCaptureModal({
             {/* Top Branding & Headers */}
             <div className="relative z-10 mb-2 shrink-0">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center p-1 shadow-sm">
-                    <Image 
-                      src="/itguru-icon.png" 
-                      alt="OnlineITGuru" 
-                      width={22} 
-                      height={22}
-                      className="w-full h-full object-contain"
+                <div className="flex items-center gap-2 min-h-[28px]">
+                  {!logoFailed ? (
+                    <Image
+                      src="/New.png"
+                      alt="OnlineITGuru"
+                      width={150}
+                      height={36}
+                      className="h-7 w-auto object-contain"
+                      onError={() => setLogoFailed(true)}
                     />
-                  </div>
-                  <span className="font-bold text-xs tracking-wider text-white font-inter">
-                    Online<span className="text-cyan-400">IT</span>Guru
-                  </span>
+                  ) : (
+                    <span className="font-bold text-xs tracking-wider text-white font-inter">
+                      Online<span className="text-cyan-400">IT</span>Guru
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -426,15 +421,6 @@ export default function LeadCaptureModal({
                 <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white leading-tight">
                   Build Skills.Get Certified.Get Hired.
                 </h2>
-                <p className="text-[11px] text-slate-300/80 leading-normal mt-1">
-                  Industry-aligned courses with guaranteed placement support. Learn from top experts, build real-world projects, and land your dream job in tech.
-                </p>
-                {defaultCourseName && (
-                  <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[11px] font-semibold">
-                    <GraduationCap className="w-3 h-3" />
-                    <span className="truncate max-w-[210px]">{defaultCourseName}</span>
-                  </div>
-                )}
               </div>
 
               {/* Status Header */}
@@ -450,37 +436,35 @@ export default function LeadCaptureModal({
               </div>
             </div>
 
-            {/* Middle: The Two Cards (Spacious, physically gliding down without stopping midway or clipping) */}
-            <div 
-              className="relative z-10 flex-1 my-1.5 select-none overflow-hidden h-[308px]"
+            {/* Middle: Two content-sized cards — height follows quote, fade rotate (no layout jump) */}
+            <div
+              className="relative z-10 flex-1 my-1.5 select-none"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={() => setIsPaused(false)}
             >
-              {/* Soft feather edges at top and bottom */}
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-2 bg-gradient-to-b from-[#020617] to-transparent z-20" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2 bg-gradient-to-t from-[#020617] to-transparent z-20" />
-
-              {/* Single unified conveyor track: glides down +160px smoothly */}
-              <div
-                className="absolute inset-x-0 flex flex-col gap-3"
-                style={{
-                  top: -160,
-                  transform: isSliding ? "translateY(160px)" : "translateY(0px)",
-                  transition: isSliding ? "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
-                  willChange: "transform"
-                }}
-              >
-                {/* 1. Incoming Card: Slides from top into Slot 1 */}
-                <ReviewCardItem card={cardQueue.incoming} isHighlighted={isSliding} />
-
-                {/* 2. Slot 1 Card: Slides from Slot 1 into Slot 2 */}
-                <ReviewCardItem card={cardQueue.slot1} isHighlighted={!isSliding} />
-
-                {/* 3. Slot 2 Card: Slides from Slot 2 out the bottom */}
-                <ReviewCardItem card={cardQueue.slot2} isHighlighted={false} />
-
-                {/* 4. Exiting Card: Buffer at bottom */}
-                <ReviewCardItem card={cardQueue.exiting} isHighlighted={false} />
+              <div className="flex flex-col gap-3">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div
+                    key={`s1-${cardQueue.slot1.id}`}
+                    layout
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    transition={{ duration: 0.35, ease: "easeOut" }}
+                  >
+                    <ReviewCardItem card={cardQueue.slot1} isHighlighted />
+                  </motion.div>
+                  <motion.div
+                    key={`s2-${cardQueue.slot2.id}`}
+                    layout
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    transition={{ duration: 0.35, ease: "easeOut", delay: 0.04 }}
+                  >
+                    <ReviewCardItem card={cardQueue.slot2} isHighlighted={false} />
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
           </div>

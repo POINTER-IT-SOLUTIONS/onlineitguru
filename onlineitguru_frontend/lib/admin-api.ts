@@ -634,8 +634,12 @@ export const fetchPublicTrainers = async (): Promise<AdminResponse<TrainerItem[]
 
 // ─── Admin Live Chat Management ─────────────────────────────────────────────
 
-export const fetchAdminChatSummary = async (): Promise<AdminResponse<import('./admin-types').LiveChatSummary>> => {
-    const response = await axiosClient.get<AdminResponse<import('./admin-types').LiveChatSummary>>('/admin/chats/summary');
+export const fetchAdminChatSummary = async (
+    day: string = 'all'
+): Promise<AdminResponse<import('./admin-types').LiveChatSummary>> => {
+    const response = await axiosClient.get<AdminResponse<import('./admin-types').LiveChatSummary>>(
+        `/admin/chats/summary?day=${encodeURIComponent(day || 'all')}`
+    );
     return response.data;
 };
 
@@ -643,9 +647,10 @@ export const fetchAdminChats = async (
     status: string = 'open',
     search?: string,
     limit: number = 40,
-    offset: number = 0
+    offset: number = 0,
+    day: string = 'all'
 ): Promise<AdminResponse<{ sessions: import('./admin-types').LiveChatSession[]; summary: import('./admin-types').LiveChatSummary }>> => {
-    let url = `/admin/chats?status=${encodeURIComponent(status)}&limit=${limit}&offset=${offset}`;
+    let url = `/admin/chats?status=${encodeURIComponent(status)}&limit=${limit}&offset=${offset}&day=${encodeURIComponent(day || 'all')}`;
     if (search) {
         url += `&search=${encodeURIComponent(search)}`;
     }

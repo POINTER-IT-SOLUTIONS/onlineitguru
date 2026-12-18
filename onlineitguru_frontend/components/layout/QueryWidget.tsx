@@ -114,28 +114,36 @@ function renderFormattedText(text: string) {
     });
 }
 
-const COURSE_PAGE_AI_QUICK_REPLIES = ["Self-paced", "Live instructor led"];
+const COURSE_PAGE_MODE_QUICK_REPLIES = ["Self-paced", "Live instructor led"];
+const COURSE_PAGE_MODE_WITH_ADVISOR_QUICK_REPLIES = [
+    "Self-paced",
+    "Live instructor led",
+    "Talk to a Advisor",
+];
 const COURSE_PAGE_QUICK_REPLIES = [
     "Fees & Discounts",
     "Upcoming Cohort",
     "Book a Free Demo",
-    "Talk to a Counselor",
+    "Talk to a Advisor",
 ];
+
+function isCourseModeChipMessage(message: string) {
+    return /^(self[-\s]?paced|live instructor[- ]led(?: courses)?)$/i.test(String(message || "").trim());
+}
 
 function buildInitialGreeting(
     courseTitle?: string,
     resourceTitle?: string,
-    options?: { coursePage?: boolean; aiEnabled?: boolean }
+    options?: { coursePage?: boolean }
 ) {
     if (courseTitle) {
         return {
             greeting: options?.coursePage
-                ? `Hi! Interested in **${courseTitle}**?`
+                ? `Welcome to OnlineITGuru! 👋\nHi! Interested in **${courseTitle}**? Chat with us to know more about the course, fees, and certification. We're here to help! 🚀`
                 : `Hi! Interested in **${courseTitle}**? Ask me about fees, upcoming cohort dates, or book a free demo.`,
-            quickReplies:
-                options?.coursePage && options?.aiEnabled
-                    ? COURSE_PAGE_AI_QUICK_REPLIES
-                    : COURSE_PAGE_QUICK_REPLIES,
+            quickReplies: options?.coursePage
+                ? COURSE_PAGE_MODE_QUICK_REPLIES
+                : COURSE_PAGE_QUICK_REPLIES,
         };
     }
     if (resourceTitle) {
@@ -145,18 +153,17 @@ function buildInitialGreeting(
                 "Explore Top Courses",
                 "Upcoming Cohort",
                 "100% Job Assistance",
-                "Talk to a Counselor",
+                "Talk to a Advisor",
             ],
         };
     }
     return {
-        greeting:
-            "Hi! Welcome to **OnlineITGuru**. How can I help you today? Pick a topic below or ask any question:",
+        greeting: "Hi! Welcome to **OnlineITGuru**. How can I help you today?",
         quickReplies: [
             "Explore Top Courses",
             "Upcoming Cohort",
             "Corporate Training",
-            "Talk to a Counselor",
+            "Talk to a Advisor",
         ],
     };
 }
@@ -292,9 +299,8 @@ export default function QueryWidget() {
         () =>
             buildInitialGreeting(activeCourseTitle || journeyCourse?.title, activeResourceTitle, {
                 coursePage: isCoursePage,
-                aiEnabled: aiChatEnabled,
             }),
-        [activeCourseTitle, journeyCourse?.title, activeResourceTitle, isCoursePage, aiChatEnabled]
+        [activeCourseTitle, journeyCourse?.title, activeResourceTitle, isCoursePage]
     );
 
     const [messages, setMessages] = useState<ChatMessage[]>([
@@ -306,7 +312,7 @@ export default function QueryWidget() {
 
     const [showLeadCard, setShowLeadCard] = useState(false);
     const [leadPromptTitle, setLeadPromptTitle] = useState<string>(
-        "Get syllabus, fees & a free counselor callback"
+        "Get syllabus, fees & a free advisor callback"
     );
     const [detectedCourse, setDetectedCourse] = useState<DetectedCourse | null>(null);
 
@@ -387,7 +393,7 @@ export default function QueryWidget() {
                     data.data
                         .filter((a) => a?.avatar)
                         .slice(0, 3)
-                        .map((a) => ({ name: a.name || "Counsellor", avatar: a.avatar }))
+                        .map((a) => ({ name: a.name || "Advisor", avatar: a.avatar }))
                 );
             })
             .catch(() => {});
@@ -546,7 +552,7 @@ export default function QueryWidget() {
                     ) {
                         lastDetailsRequestRef.current = data.data.session.detailsRequestedAt;
                         if (!chatLeadSubmitted) {
-                            setLeadPromptTitle("Share your contact details with our counsellor");
+                            setLeadPromptTitle("Share your contact details with our advisor");
                             setShowLeadCard(true);
                         }
                     }
@@ -590,7 +596,7 @@ export default function QueryWidget() {
                     ) {
                         lastDetailsRequestRef.current = data.data.session.detailsRequestedAt;
                         if (!chatLeadSubmitted) {
-                            setLeadPromptTitle("Share your contact details with our counsellor");
+                            setLeadPromptTitle("Share your contact details with our advisor");
                             setShowLeadCard(true);
                         }
                     }
@@ -804,7 +810,7 @@ export default function QueryWidget() {
             }
             if (!firstVisitorMsgAtRef.current) {
                 // Opening chat stays a normal Learning Consultant conversation
-                // until the visitor writes, or a counsellor sends the first message.
+                // until the visitor writes, or an advisor sends the first message.
                 return;
             }
             const wait = Math.max(0, HUMAN_REVEAL_MS - (Date.now() - firstVisitorMsgAtRef.current));
@@ -913,8 +919,12 @@ export default function QueryWidget() {
                         },
                     ]);
                 }
-                if (isCoursePage && aiChatEnabled && payload.mode !== "human_active") {
-                    setQuickReplies(COURSE_PAGE_AI_QUICK_REPLIES);
+                if (isCoursePage && payload.mode !== "human_active") {
+                    setQuickReplies(
+                        isCourseModeChipMessage(trimmed)
+                            ? COURSE_PAGE_MODE_WITH_ADVISOR_QUICK_REPLIES
+                            : COURSE_PAGE_MODE_QUICK_REPLIES
+                    );
                 } else if (payload.quickReplies?.length && payload.mode !== "human_active") {
                     setQuickReplies(payload.quickReplies);
                 }
@@ -982,7 +992,7 @@ export default function QueryWidget() {
                         .map((c) => `• **${c.title}**`)
                         .join("\n");
                     fallbackReply = topList
-                        ? `Here are popular programs at OnlineITGuru:\n${topList}\n\nShare your contact details below and a counselor will recommend the best fit!`
+                        ? `Here are popular programs at OnlineITGuru:\n${topList}\n\nShare your contact details below and an advisor will recommend the best fit!`
                         : "OnlineITGuru offers 500+ courses across Cloud, DevOps, AI/ML, Data Science, Cyber Security, Salesforce, and SAP. Type any topic or share your details below!";
                 } else if (matchedFromCatalog.length > 0) {
                     const topMatch = matchedFromCatalog[0];
@@ -992,7 +1002,7 @@ export default function QueryWidget() {
                     setDetectedCourse({ title: trimmed });
                     fallbackReply = `Great choice! We offer expert-led **${trimmed}** training with live projects, certification guidance, and 100% job assistance. Share your details below for fees & batch timings!`;
                 } else {
-                    fallbackReply = `Our academic counselors are available 24x7 to help with course fees, batch timings, and syllabus details. Share your phone/email below or call **${SUPPORT_PHONE_DISPLAY}**.`;
+                    fallbackReply = `Our Academic Advisors are available 24x7 to help with course fees, batch timings, and syllabus details. Share your phone/email below or call **${SUPPORT_PHONE_DISPLAY}**.`;
                 }
             }
 
@@ -1004,8 +1014,15 @@ export default function QueryWidget() {
                     content: fallbackReply,
                 },
             ]);
+            if (isCoursePage) {
+                setQuickReplies(
+                    isCourseModeChipMessage(trimmed)
+                        ? COURSE_PAGE_MODE_WITH_ADVISOR_QUICK_REPLIES
+                        : COURSE_PAGE_MODE_QUICK_REPLIES
+                );
+            }
             if (!chatLeadSubmitted) {
-                setLeadPromptTitle("Request a free counselor callback");
+                setLeadPromptTitle("Request a free advisor callback");
                 setShowLeadCard(true);
             }
         } finally {
@@ -1069,7 +1086,7 @@ export default function QueryWidget() {
         const finalMessage = `${switchedCourseNote}${buildContextPrefix(targetCourse)}${
             userQuestions
                 ? `Chat Transcript: ${userQuestions}`
-                : "Requested counselor callback via live chat"
+                : "Requested advisor callback via live chat"
         }`.slice(0, 4800);
 
         const courseName = targetCourse?.title || "";
@@ -1113,7 +1130,7 @@ export default function QueryWidget() {
                 {
                     id: `a_done_${Date.now()}`,
                     role: "assistant",
-                    content: `Thanks **${cleanName}**! Your details are saved and an academic counselor will reach out shortly at **${cleanPhone}** or via email.`,
+                    content: `Thanks **${cleanName}**! Your details are saved and an Academic Advisor will reach out shortly at **${cleanPhone}** or via email.`,
                 },
             ]);
             try {
@@ -1386,7 +1403,7 @@ export default function QueryWidget() {
                                         Query Received!
                                     </h3>
                                     <p className="text-sm text-slate-500 leading-relaxed px-2">
-                                        Thank you! An academic counselor will contact you shortly at{" "}
+                                        Thank you! An Academic Advisor will contact you shortly at{" "}
                                         <strong className="text-slate-700 font-bold">
                                             {cbCountry.prefix} {cbPhone}
                                         </strong>{" "}
@@ -1425,7 +1442,7 @@ export default function QueryWidget() {
                                             advisorAvatars[0]?.avatar ||
                                             "/image1.jpeg"
                                         }
-                                        alt={assignedAdminName || "Counsellor"}
+                                        alt={assignedAdminName || "Advisor"}
                                         className="w-9 h-9 rounded-full border-2 border-white object-cover bg-slate-100 ring-2 ring-emerald-400/40"
                                         onError={(e) => {
                                             const el = e.currentTarget;
@@ -1439,7 +1456,7 @@ export default function QueryWidget() {
                                         ? advisorAvatars
                                         : [
                                               { name: "Learning Consultant", avatar: "/image1.jpeg" },
-                                              { name: "Academic Counselor", avatar: "/image2.jpeg" },
+                                              { name: "Academic Advisor", avatar: "/image2.jpeg" },
                                           ]
                                     ).map((advisor, idx) => (
                                         <Image
@@ -1460,7 +1477,7 @@ export default function QueryWidget() {
                                 <div className="flex items-center gap-1.5">
                                     <span className="font-bold text-sm tracking-wide">
                                         {sessionStatus === "human_active"
-                                            ? assignedAdminName || "Counsellor"
+                                            ? assignedAdminName || "Advisor"
                                             : "Learning Consultant"}
                                     </span>
                                     <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -1533,7 +1550,7 @@ export default function QueryWidget() {
                                 >
                                     {msg.role === "agent" && (
                                         <span className="text-[10px] font-semibold text-emerald-700 mb-0.5 px-1">
-                                            {msg.senderName || assignedAdminName || "Counselor"} • Live
+                                            {msg.senderName || assignedAdminName || "Advisor"} • Live
                                         </span>
                                     )}
                                     <div

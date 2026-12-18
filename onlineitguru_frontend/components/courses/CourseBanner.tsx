@@ -1,20 +1,36 @@
 
 "use client";
 
-import { Star, Award, Clock, Download, Laptop, Users, Share2, Heart, Play, Home, ChevronRight, Video, FileText, Smartphone, MonitorCloud } from "lucide-react";
+import { Star, Award, Clock, Download, Laptop, Users, Play, Home, ChevronRight, Video, Smartphone, MonitorCloud, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CourseDetail, useHomeStore } from "@/store/homeStore";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import EnrollModal from "./EnrollModal";
 import LeadCaptureModal from "@/components/modals/LeadCaptureModal";
+import { useAdminStore } from "@/store/adminStore";
 
 import OfferCountdown from "./OfferCountdown";
 import { extractLinkedinPhotoClient } from "@/lib/extractLinkedinPhoto";
+
+function formatHeroBatchDate(dateStr: string) {
+    if (!dateStr) return "Date TBA";
+    try {
+        const date = new Date(dateStr);
+        if (!isNaN(date.getTime())) {
+            return date.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+            });
+        }
+    } catch {}
+    return dateStr;
+}
 
 interface CourseBannerProps {
     course: CourseDetail;
@@ -121,6 +137,8 @@ export default function CourseBanner({ course }: CourseBannerProps) {
     const [showDemo, setShowDemo] = useState(false);
     const [showEnroll, setShowEnroll] = useState(false);
     const [isFreeTrialOpen, setIsFreeTrialOpen] = useState(false);
+    const [isHeroDemoOpen, setIsHeroDemoOpen] = useState(false);
+    const [apiBatches, setApiBatches] = useState<any[]>([]);
 
     // Stats mapping from API data
     const stats = [
@@ -132,10 +150,61 @@ export default function CourseBanner({ course }: CourseBannerProps) {
     const globalOffer = useHomeStore((s) => s.globalOffer);
     const courseReviewStats = useHomeStore((s) => s.courseReviewStats);
     const fetchCourseReviewStats = useHomeStore((s) => s.fetchCourseReviewStats);
+    const fetchPublicBatches = useAdminStore((s) => s.fetchPublicBatches);
 
     useEffect(() => {
         fetchCourseReviewStats();
     }, [fetchCourseReviewStats]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const items = await fetchPublicBatches(100);
+                if (cancelled || !items?.length) return;
+                const relevant = items
+                    .filter((b: any) => b.courseId === course.id || !b.courseId)
+                    .sort((a: any, b: any) => {
+                        if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+                        return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
+                    });
+                setApiBatches(relevant);
+            } catch {
+                // Keep hero usable without batches
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [course.id, fetchPublicBatches]);
+
+    const heroCohort = useMemo(() => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const upcoming = [...apiBatches]
+            .filter((b: any) => {
+                if (!b?.startDate || b.isActive === false) return false;
+                const batchDate = new Date(b.startDate);
+                if (isNaN(batchDate.getTime())) return false;
+                batchDate.setHours(0, 0, 0, 0);
+                // Include today's cohort so evening start times still show
+                return batchDate.getTime() >= today.getTime();
+            })
+            .sort(
+                (a: any, b: any) =>
+                    new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+            )[0];
+        if (!upcoming) return null;
+        let timingStr = upcoming.timing || "";
+        if (timingStr && !/IST/i.test(timingStr)) {
+            timingStr = `${timingStr} (IST)`;
+        }
+        return {
+            date: formatHeroBatchDate(upcoming.startDate),
+            time: timingStr || "Timings TBA",
+            weekLabel: upcoming.name || "Weekend",
+        };
+    }, [apiBatches]);
 
     const effectiveGlobalOffer = (course as any)?.globalOffer || globalOffer;
 
@@ -188,7 +257,7 @@ export default function CourseBanner({ course }: CourseBannerProps) {
     const discountPercent = activeOffer ? activeOffer.discountPercentage : 0;
 
     return (
-        <section className="relative bg-indigo-50 text-slate-900 pt-40 md:pt-40 pb-10 lg:pb-12 overflow-hidden">
+        <section className="relative bg-indigo-50 text-slate-900 pt-28 md:pt-32 pb-6 lg:pb-8 overflow-hidden">
 
             {/* ── Diagonal Dark Background Shape — desktop only ── */}
             <div
@@ -203,7 +272,7 @@ export default function CourseBanner({ course }: CourseBannerProps) {
 
             <div className="mx-auto max-w-7xl px-6 lg:px-8 relative z-10">
                 {/* Breadcrumb */}
-                <nav className="flex items-center gap-1.5 text-xs text-slate-500 flex-wrap mb-4">
+                <nav className="flex items-center gap-1.5 text-xs text-slate-500 flex-wrap mt-[10px] mb-2">
                     <Link href="/" className="hover:text-slate-900 transition-colors flex items-center gap-1">
                         <Home className="h-3 w-3" /> Home
                     </Link>
@@ -213,9 +282,9 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                     <span className="text-slate-700 line-clamp-1 max-w-xs">{course.title}</span>
                 </nav>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                     {/* ─── Left: Course Info ─── */}
-                    <div className="lg:col-span-2 space-y-4">
+                    <div className="lg:col-span-2 space-y-2.5">
                         {/* Badges */}
                         <div className="flex flex-wrap gap-2">
                             <Badge className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1">
@@ -224,12 +293,12 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                         </div>
 
                         {/* Title */}
-                        <h1 className="text-2xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold tracking-tight font-inter leading-tight text-slate-900 max-w-full break-words">
+                        <h1 className="text-2xl sm:text-2xl lg:text-3xl xl:text-[2.35rem] font-bold tracking-tight font-inter leading-tight text-slate-900 max-w-full break-words">
                             {course.title}
                         </h1>
 
                         {/* Description */}
-                        <p className="text-base text-slate-600 leading-6 max-w-full font-medium break-words">
+                        <p className="text-sm sm:text-base text-slate-600 leading-5 sm:leading-6 max-w-full font-medium break-words">
                             {course.subtitle || course.description?.substring(0, 160) + "..."}
                         </p>
                         {(() => {
@@ -303,73 +372,82 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                             );
                         })()}
 
-                        {/* Stats Row & Watch Demo */}
-                        <div className="flex flex-col sm:flex-row items-center justify-start gap-6 w-full flex-wrap">
-                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 w-full sm:w-auto">
-                                {stats.map(({ icon: Icon, value, label }, i) => (
-                                    <div key={i} className="flex items-center gap-3 px-5 py-3 bg-slate-100 border border-slate-200 rounded-xl shadow-sm min-w-[120px]">
-                                        <div className="h-8 w-8 rounded-lg bg-slate-200 flex items-center justify-center text-indigo-600">
-                                            <Icon className="h-4 w-4" />
-                                        </div>
-                                        <div className="flex flex-col">
-                                            <span className="text-lg font-semibold text-slate-900 leading-none">{value}</span>
-                                            <span className="text-[10px] text-slate-500 tracking-widest font-bold mt-1">{label}</span>
-                                        </div>
+                        {/* Stats Row, Watch Demo & Hero Cohort */}
+                        <div className="w-full">
+                            <div className="flex flex-row flex-wrap items-start gap-2.5 w-full">
+                                <div className="flex flex-col gap-4 w-fit max-w-full min-w-0">
+                                    <div className="flex flex-row flex-wrap items-center gap-2.5">
+                                        {stats.map(({ icon: Icon, value, label }, i) => (
+                                            <div key={i} className="flex items-center gap-2.5 px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl shadow-sm">
+                                                <div className="h-7 w-7 rounded-lg bg-slate-200 flex items-center justify-center text-indigo-600 shrink-0">
+                                                    <Icon className="h-3.5 w-3.5" />
+                                                </div>
+                                                <div className="flex flex-col min-w-0">
+                                                    <span className="text-base font-semibold text-slate-900 leading-none">{value}</span>
+                                                    <span className="text-[10px] text-slate-500 tracking-widest font-bold mt-1 truncate">{label}</span>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
 
-                            <div className="flex flex-col items-center gap-3 w-full sm:w-auto mx-auto sm:mx-0">
-                                <button
-                                    onClick={() => setShowDemo(true)}
-                                    className="relative h-20 w-20 flex items-center justify-center group"
-                                >
-                                    {/* Outer ping ring 1 */}
-                                    <span className="absolute inset-0 rounded-full bg-purple-500/30 animate-ping" style={{ animationDuration: '1.8s' }} />
-                                    {/* Outer ping ring 2 */}
-                                    <span className="absolute inset-[-8px] rounded-full bg-purple-500/15 animate-ping" style={{ animationDuration: '2.4s', animationDelay: '0.5s' }} />
-                                    {/* Rotating gradient border */}
-                                    <span className="absolute inset-0 rounded-full animate-spin" style={{ animationDuration: '3s', background: 'conic-gradient(from 0deg, #a855f7, #ec4899, #6366f1, #a855f7)', padding: '2px' }}>
-                                        <span className="block w-full h-full rounded-full bg-[#0f172a]" />
-                                    </span>
-                                    {/* Glow layer */}
-                                    <span className="absolute inset-0 rounded-full bg-gradient-to-tr from-purple-500/30 to-purple-500/30 blur-md animate-pulse" />
-                                    {/* Inner solid circle */}
-                                    <span className="relative z-10 h-14 w-14 rounded-full bg-gradient-to-tr from-purple-600 to-pink-600 flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform duration-300">
-                                        <Play className="h-6 w-6 text-white fill-white translate-x-0.5" />
-                                    </span>
-                                </button>
-                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Watch Intro Video</span>
-                            </div>
-                        </div>
+                                    {/* Hero Upcoming Cohort — width matches the three stats boxes */}
+                                    {heroCohort && (
+                                        <div className="p-[calc(0.875rem+5px)] rounded-2xl bg-white border border-slate-200 shadow-sm w-full">
+                                            <div className="flex justify-between items-start gap-2">
+                                                <div className="flex flex-col gap-1 min-w-0">
+                                                    <span className="text-[11px] font-black text-indigo-500 uppercase tracking-widest">
+                                                        Upcoming Cohort
+                                                    </span>
+                                                    <span className="text-sm sm:text-base font-extrabold text-slate-900">{heroCohort.date}</span>
+                                                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                                                        <Clock3 className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+                                                        <span className="font-semibold">{heroCohort.time}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="flex flex-col items-stretch gap-1.5 shrink-0">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100">
+                                                            {heroCohort.weekLabel}
+                                                        </span>
+                                                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-orange-50 text-orange-600 border border-orange-100">
+                                                            Fast Filling
+                                                        </span>
+                                                    </div>
+                                                    <Button
+                                                        onClick={() => setIsHeroDemoOpen(true)}
+                                                        className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 w-full text-white font-bold text-xs px-3 py-2 h-auto rounded-xl transition-all shadow-[0_4px_15px_rgba(99,102,241,0.2)] border-0 active:scale-95 cursor-pointer"
+                                                    >
+                                                        Book a demo
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
 
-                        {/* Instructor Row */}
-                        <div className="flex items-center gap-3 pt-1">
-                            <div className="h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white text-base font-extrabold shadow-lg ring-1 ring-indigo-400/30">
-                                I
+                                <div className="flex flex-col items-center gap-1.5 shrink-0 ml-10 sm:ml-14 lg:ml-16 self-center -mt-[7px]">
+                                    <button
+                                        onClick={() => setShowDemo(true)}
+                                        className="relative h-16 w-16 flex items-center justify-center group"
+                                    >
+                                        <span className="absolute inset-0 rounded-full bg-purple-500/30 animate-ping" style={{ animationDuration: '1.8s' }} />
+                                        <span className="absolute inset-[-6px] rounded-full bg-purple-500/15 animate-ping" style={{ animationDuration: '2.4s', animationDelay: '0.5s' }} />
+                                        <span className="absolute inset-0 rounded-full animate-spin" style={{ animationDuration: '3s', background: 'conic-gradient(from 0deg, #a855f7, #ec4899, #6366f1, #a855f7)', padding: '2px' }}>
+                                            <span className="block w-full h-full rounded-full bg-[#0f172a]" />
+                                        </span>
+                                        <span className="absolute inset-0 rounded-full bg-gradient-to-tr from-purple-500/30 to-purple-500/30 blur-md animate-pulse" />
+                                        <span className="relative z-10 h-11 w-11 rounded-full bg-gradient-to-tr from-purple-600 to-pink-600 flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform duration-300">
+                                            <Play className="h-5 w-5 text-white fill-white translate-x-0.5" />
+                                        </span>
+                                    </button>
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Watch Intro Video</span>
+                                </div>
                             </div>
-                            <div>
-                                <p className="text-xs font-semibold text-slate-900">
-                                    Taught by{" "}
-                                    <span className="text-indigo-600 hover:underline cursor-pointer">ITGuru Expert</span>
-                                </p>
-                                <p className="text-[10px] text-slate-500">Senior Industry Professional</p>
-                            </div>
-                        </div>
-
-                        {/* Actions at bottom left */}
-                        <div className="flex items-center gap-2 pt-4">
-                            <Button variant="ghost" size="sm" className="gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl px-4 py-5 border border-slate-200 bg-slate-50">
-                                <Share2 className="h-4 w-4" /> Share
-                            </Button>
-                            <Button variant="ghost" size="sm" className="gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl px-4 py-5 border border-slate-200 bg-slate-50">
-                                <Heart className="h-4 w-4" /> Wishlist
-                            </Button>
                         </div>
                     </div>
 
                     {/* ─── Right: Desktop Enrollment Card (Compact Premium Dark) ─── */}
-                    <div className="hidden lg:block relative z-10 lg:-mt-16">
+                    <div className="hidden lg:block relative z-10 lg:-mt-6">
                         <div className="relative bg-[#0f172a]/95 backdrop-blur-xl text-white rounded-2xl p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] border border-white/10 overflow-hidden group max-w-[330px] ml-auto">
 
 
@@ -414,7 +492,7 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                                                 <div className="flex-shrink-0 h-5 w-5 rounded-lg bg-white/5 flex items-center justify-center text-purple-400/80 group-hover/item:bg-purple-500/10 group-hover/item:text-purple-300 transition-colors">
                                                     <item.icon className="h-3 w-3" />
                                                 </div>
-                                                <span className="text-xs font-medium leading-tight text-purple-200/90">{item.text}</span>
+                                                <span className="text-sm font-medium leading-tight text-purple-200/90">{item.text}</span>
                                             </li>
                                         ))}
                                     </ul>
@@ -436,26 +514,6 @@ export default function CourseBanner({ course }: CourseBannerProps) {
 
                     {/* ─── Mobile Enrollment Card (Premium Dark) ─── */}
                     <div className="lg:hidden space-y-4">
-                        {/* Highlighted Offer Countdown Card — Mobile Banner (Only when active offer exists) */}
-                        {activeOffer && activeOffer.discountPercentage > 0 && (
-                            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm space-y-3 text-slate-800 relative overflow-hidden">
-                                <div className="space-y-1 text-center relative z-10">
-                                    <h5 className="text-xs font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent animate-pulse">
-                                        {activeOffer.message || "LIMITED PERIOD OFFER"}
-                                    </h5>
-                                </div>
-                                {activeOffer.toDate && (
-                                    <OfferCountdown toDate={activeOffer.toDate} variant="purple" />
-                                )}
-                                <Button
-                                    onClick={() => router.push(`/enroll?courseId=${course.id}&price=${displayPrice}&title=${encodeURIComponent(course.title)}&priceType=self_paced&originalPrice=${originalSelfPaced}&discount=${discountPercent}&slug=${course.slug || ''}`)}
-                                    className="w-full bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold text-sm py-5 rounded-xl shadow-lg shadow-purple-500/25 border-0 active:scale-95 transition-all cursor-pointer tracking-wider mt-3"
-                                >
-                                     Enroll Now
-                                </Button>
-                            </div>
-                        )}
-
                         <div className="bg-[#0f172a]/90 backdrop-blur-lg text-white rounded-2xl p-6 shadow-2xl border border-white/10">
                             <div className="flex items-baseline gap-2 mb-1 flex-wrap">
                                 <span className="text-3xl font-extrabold font-inter text-white">
@@ -570,6 +628,16 @@ export default function CourseBanner({ course }: CourseBannerProps) {
                 defaultCourseName={course.title}
                 selfPaced={true}
                 livePrice={selfPacedDiscounted}
+            />
+            <LeadCaptureModal
+                isOpen={isHeroDemoOpen}
+                onOpenChange={setIsHeroDemoOpen}
+                title="Book a Demo"
+                subtitle="Fill the form and our team will reach out to you"
+                buttonText="Book Free Demo"
+                source="hero_cohort_demo_modal"
+                defaultCourseId={course.id}
+                defaultCourseName={course.title}
             />
         </section>
     );

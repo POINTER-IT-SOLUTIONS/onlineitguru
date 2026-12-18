@@ -138,7 +138,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             setNotifPermission(result);
             if (result === "granted") {
                 new Notification("Desktop Alerts Enabled", {
-                    body: "You will be notified immediately when a website visitor starts a chat or requests a counsellor.",
+                    body: "You will be notified immediately when a website visitor starts a chat or requests an advisor.",
                 });
             }
         } catch {
@@ -232,7 +232,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     const latest = data.latestSession;
                     const alertTitle =
                         data.waitingCount > 0
-                            ? "Counsellor Requested — Live Chat"
+                            ? "Advisor Requested — Live Chat"
                             : latest?.visitorName
                               ? `Live Chat: ${latest.visitorName}`
                               : latest?.courseTitle

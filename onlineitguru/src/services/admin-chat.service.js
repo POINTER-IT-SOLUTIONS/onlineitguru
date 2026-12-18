@@ -4,7 +4,7 @@ const AppError = require('../utils/app-error');
 function resolveCounsellorName(adminUser) {
   const raw = String(adminUser?.name || '').trim();
   if (!raw || raw.toLowerCase() === 'admin' || raw.toLowerCase() === 'super admin') {
-    return 'Counsellor';
+    return 'Advisor';
   }
   return raw;
 }
@@ -13,15 +13,15 @@ async function listSessions(queryParams) {
   await chatRepository.processIdleSessions().catch(() => {});
   const [sessions, summary] = await Promise.all([
     chatRepository.listAdminSessions(queryParams),
-    chatRepository.getAdminSummary()
+    chatRepository.getAdminSummary(queryParams?.day)
   ]);
 
   return { sessions, summary };
 }
 
-async function getSummary() {
+async function getSummary(day = 'all') {
   await chatRepository.processIdleSessions().catch(() => {});
-  return chatRepository.getAdminSummary();
+  return chatRepository.getAdminSummary(day);
 }
 
 async function getSessionMessages(sessionId, afterId = 0) {
@@ -58,7 +58,7 @@ async function takeoverSession(sessionId, adminUser) {
   if (!claimed) {
     throw new AppError(
       409,
-      `This chat is already being handled by ${existing.assignedAdminName || 'another counselor'}.`
+      `This chat is already being handled by ${existing.assignedAdminName || 'another advisor'}.`
     );
   }
 
@@ -99,7 +99,7 @@ async function sendAdminReply(sessionId, content, adminUser) {
     if (!claimed) {
       throw new AppError(
         409,
-        `This chat is already being handled by ${existing.assignedAdminName || 'another counselor'}.`
+        `This chat is already being handled by ${existing.assignedAdminName || 'another advisor'}.`
       );
     }
     if (!(await chatRepository.hasJoinSystemMessage(sessionId))) {
@@ -115,7 +115,7 @@ async function sendAdminReply(sessionId, content, adminUser) {
   } else if (existing.assignedAdminId && existing.assignedAdminId !== adminUser.id) {
     throw new AppError(
       409,
-      `This chat is assigned to ${existing.assignedAdminName || 'another counselor'}.`
+      `This chat is assigned to ${existing.assignedAdminName || 'another advisor'}.`
     );
   }
 

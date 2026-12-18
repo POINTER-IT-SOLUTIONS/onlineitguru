@@ -216,7 +216,7 @@ async function releaseAgentLiveChats(adminId) {
     await query(
       `INSERT INTO chat_messages (session_id, sender_type, sender_name, content, created_at)
        VALUES (?, 'system', 'System', ?, NOW())`,
-      [row.id, 'Counsellor went offline. Our Learning Consultant is back to help you.']
+      [row.id, 'Advisor went offline. Our Learning Consultant is back to help you.']
     );
   }
   return rows.length;
@@ -273,7 +273,7 @@ async function listAdvisorAvatars(limit = 3) {
 function resolveCounsellorDisplayName(name) {
   const raw = String(name || '').trim();
   if (!raw || raw.toLowerCase() === 'admin' || raw.toLowerCase() === 'super admin') {
-    return 'Counsellor';
+    return 'Advisor';
   }
   return raw;
 }
@@ -486,7 +486,7 @@ async function listMessages(sessionId, afterId = 0, limit = 100) {
   return rows.map(mapMessage);
 }
 
-async function listAdminSessions({ status, search, limit = 30, offset = 0 }) {
+async function listAdminSessions({ status, search, day, limit = 30, offset = 0 }) {
   await ensureChatTables();
   const filters = ['1 = 1'];
   const params = [];
@@ -498,6 +498,12 @@ async function listAdminSessions({ status, search, limit = 30, offset = 0 }) {
       filters.push('status = ?');
       params.push(status);
     }
+  }
+
+  // Date filter applies to Closed tab: that day's closed chats only (no day = all closed)
+  if (status === 'closed' && day && day !== 'all') {
+    filters.push('DATE(created_at) = ?');
+    params.push(resolveSummaryDay(day));
   }
 
   if (search) {
@@ -521,8 +527,37 @@ async function listAdminSessions({ status, search, limit = 30, offset = 0 }) {
   return rows.map(mapSession);
 }
 
-async function getAdminSummary() {
+function resolveSummaryDay(day) {
+  const raw = String(day || 'today').trim().toLowerCase();
+  // Resolve "today"/"yesterday" in IST so the admin day report matches India calendar dates
+  const yyyyMmDdIst = (d) => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(d);
+    const get = (type) => parts.find((p) => p.type === type)?.value || '00';
+    return `${get('year')}-${get('month')}-${get('day')}`;
+  };
+
+  if (raw === 'yesterday') {
+    const d = new Date();
+    // Move ~1 day back then format in IST
+    d.setTime(d.getTime() - 24 * 60 * 60 * 1000);
+    return yyyyMmDdIst(d);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return raw;
+  }
+  return yyyyMmDdIst(new Date());
+}
+
+async function getAdminSummary(day = 'all') {
   await ensureChatTables();
+  const hasDayFilter = day && day !== 'all' && String(day).trim() !== '';
+  const dayKey = hasDayFilter ? resolveSummaryDay(day) : null;
+
   const rows = await query(`
     SELECT
       COALESCE(SUM(CASE WHEN status != 'closed' THEN unread_for_admin ELSE 0 END), 0) AS total_unread,
@@ -530,9 +565,30 @@ async function getAdminSummary() {
       SUM(CASE WHEN status = 'ai_active' THEN 1 ELSE 0 END) AS ai_active_count,
       SUM(CASE WHEN status = 'waiting_for_agent' THEN 1 ELSE 0 END) AS waiting_count,
       SUM(CASE WHEN status = 'human_active' THEN 1 ELSE 0 END) AS human_active_count,
+      SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed_count_all,
       MAX(CASE WHEN status != 'closed' THEN last_message_at ELSE NULL END) AS latest_activity_at
     FROM chat_sessions
   `);
+
+  let dayTotalSessions = 0;
+  let dayTotalUsers = 0;
+  let closedCount = Number((rows[0] || {}).closed_count_all || 0);
+
+  if (dayKey) {
+    const dayRows = await query(
+      `SELECT
+         COUNT(*) AS total_sessions,
+         COUNT(DISTINCT visitor_session_id) AS unique_users,
+         SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed_count
+       FROM chat_sessions
+       WHERE DATE(created_at) = ?`,
+      [dayKey]
+    );
+    const daySummary = dayRows[0] || {};
+    dayTotalSessions = Number(daySummary.total_sessions || 0);
+    dayTotalUsers = Number(daySummary.unique_users || 0);
+    closedCount = Number(daySummary.closed_count || 0);
+  }
 
   const latestRows = await query(`
     SELECT id, visitor_name, course_title, last_message_preview, last_message_at
@@ -551,6 +607,10 @@ async function getAdminSummary() {
     aiActiveCount: Number(summary.ai_active_count || 0),
     waitingCount: Number(summary.waiting_count || 0),
     humanActiveCount: Number(summary.human_active_count || 0),
+    closedCount,
+    day: dayKey,
+    dayTotalUsers,
+    dayTotalSessions,
     latestActivityAt: summary.latest_activity_at || null,
     latestSession: latest
       ? {
@@ -578,7 +638,7 @@ async function takeoverSession({ sessionId, adminId, adminName }) {
      WHERE id = ?
        AND status != 'closed'
        AND (assigned_admin_id IS NULL OR assigned_admin_id = ?)`,
-    [adminId, adminName || 'Counselor', sessionId, adminId]
+    [adminId, adminName || 'Advisor', sessionId, adminId]
   );
 
   return result.affectedRows > 0;
@@ -860,7 +920,7 @@ async function processIdleSessions() {
 
   await ensureChatTables();
 
-  // 0. If visitor requested a counselor and no one took over within 45s, post a polite fallback
+  // 0. If visitor requested an advisor and no one took over within 45s, post a polite fallback
   const waitingTooLong = await query(
     `SELECT id FROM chat_sessions
      WHERE status = 'waiting_for_agent'
@@ -883,7 +943,7 @@ async function processIdleSessions() {
        VALUES (?, 'ai', 'Learning Consultant', ?, NOW())`,
       [
         row.id,
-        "Sorry for the wait — our counsellors are currently assisting other learners. In the meantime, feel free to ask me anything about courses, fees, or upcoming batches, and a counsellor will join as soon as they're free!"
+        "Sorry for the wait — our advisors are currently assisting other learners. In the meantime, feel free to ask me anything about courses, fees, or upcoming batches, and an advisor will join as soon as they're free!"
       ]
     );
   }

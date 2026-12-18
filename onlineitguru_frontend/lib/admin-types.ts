@@ -444,6 +444,10 @@ export interface LiveChatSummary {
     aiActiveCount: number;
     waitingCount: number;
     humanActiveCount: number;
+    closedCount?: number;
+    day?: string;
+    dayTotalUsers?: number;
+    dayTotalSessions?: number;
     latestActivityAt: string | null;
     latestSession: {
         id: string;

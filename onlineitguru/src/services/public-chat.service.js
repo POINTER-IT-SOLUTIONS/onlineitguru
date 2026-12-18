@@ -17,7 +17,7 @@ const FAST_PATH_MESSAGES = new Set([
   'explore top courses',
   'upcoming batches',
   'corporate training',
-  'talk to a counselor',
+  'talk to a advisor',
   '100% job assistance',
   'self-paced',
   'self paced',
@@ -31,7 +31,7 @@ const STOP_WORDS = new Set([
   'are', 'ask', 'asking', 'assistance', 'available', 'batch', 'batches', 'beginner',
   'beginners', 'best', 'book', 'brochure', 'call', 'callback', 'can', 'career',
   'certificate', 'certification', 'certifications', 'class', 'classes', 'cohort', 'cohorts', 'company',
-  'complete', 'contact', 'corporate', 'cost', 'could', 'counselor', 'counsellor',
+  'complete', 'contact', 'corporate', 'cost', 'could', 'Advisor', 'Advisor',
   'coupon', 'course', 'courses', 'date', 'dates', 'day', 'days', 'demo', 'detail',
   'details', 'difference', 'discount', 'discounts', 'do', 'does', 'duration', 'eligibility',
   'eligible', 'email', 'emi', 'enquire', 'enquiry', 'enroll', 'enrol', 'enterprise',
@@ -83,7 +83,7 @@ function checkRateLimit(clientKey) {
     if (entry.count > maxRequests) {
       throw new AppError(
         429,
-        'You have sent quite a few messages. Please share your phone or email below and an academic counselor will reach out right away.'
+        'You have sent quite a few messages. Please share your phone or email below and an Academic Advisor will reach out right away.'
       );
     }
   }
@@ -223,7 +223,7 @@ function shouldAskForLead({ intents, history, message }) {
       askForLead: true,
       leadPromptTitle: intents.syllabus
         ? 'Get the syllabus & fee brochure'
-        : 'Speak with a course counselor'
+        : 'Speak with a course advisor'
     };
   }
 
@@ -430,7 +430,12 @@ function extractSectionDetails(sections, maxTotalChars = 1800) {
   return details;
 }
 
-const COURSE_PAGE_AI_QUICK_REPLIES = ['Self-paced', 'Live instructor led'];
+const COURSE_PAGE_MODE_QUICK_REPLIES = ['Self-paced', 'Live instructor led'];
+const COURSE_PAGE_MODE_WITH_ADVISOR_QUICK_REPLIES = [
+  'Self-paced',
+  'Live instructor led',
+  'Talk to a Advisor'
+];
 
 function isCoursePagePath(pagePath, courseSlug) {
   const path = String(pagePath || '').split('?')[0].replace(/\/+$/, '') || '/';
@@ -467,14 +472,14 @@ function buildCourseQuickReplies(course) {
       'Fees & Discounts',
       'Upcoming Cohort',
       'Book a Free Demo',
-      'Talk to a Counselor'
+      'Talk to a Advisor'
     ];
   }
   return [
     'Explore Top Courses',
     'Upcoming Cohort',
     'Corporate Training',
-    'Talk to a Counselor'
+    'Talk to a Advisor'
   ];
 }
 
@@ -545,6 +550,9 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
         lines.push(selfLine || `Self-paced fee for **${course.title}** is available on request.`);
         lines.push('Ask if you also want the live class price.');
       }
+      if (isCourseModeChip(message)) {
+        quickReplies = COURSE_PAGE_MODE_WITH_ADVISOR_QUICK_REPLIES;
+      }
     } else if (intents.batches) {
       if (batchLines.length) {
         lines.push(`Upcoming batches for **${course.title}**:`);
@@ -568,7 +576,7 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
       lines.push(`**${course.title}** is designed to take learners from fundamentals to job-ready skills.`);
       lines.push('• Suitable for both beginners/freshers and working professionals');
       lines.push('• Mentors cover foundational concepts before moving to real-time projects');
-      lines.push('Share your background below and a counselor will recommend the right starting track.');
+      lines.push('Share your background below and an advisor will recommend the right starting track.');
     } else if (intents.recordings) {
       lines.push(`With **${course.title}**, you never have to worry about missing a session:`);
       lines.push('• Every live class is recorded and uploaded to your learner portal');
@@ -584,7 +592,7 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
       lines.push('• Hands-on real-time project scenarios with experienced mentors');
     } else if (intents.counselor) {
       lines.push(
-        `I can connect you with an academic counselor for **${course.title}** for a free live demo and customized roadmap.`
+        `I can connect you with an Academic Advisor for **${course.title}** for a free live demo and customized roadmap.`
       );
       lines.push('Leave your phone number and email below—or call us anytime at +91 955 010 2466.');
     } else {
@@ -605,7 +613,7 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
     lines.push('• Custom curriculum & hands-on enterprise labs');
     lines.push('• Dedicated instructor & flexible global timezones');
     lines.push('Share your contact info below and our enterprise training team will send a tailored proposal.');
-    quickReplies = ['Explore Top Courses', 'Upcoming Cohort', 'Talk to a Counselor'];
+    quickReplies = ['Explore Top Courses', 'Upcoming Cohort', 'Talk to a Advisor'];
   } else if (intents.batches) {
     if (batchLines.length) {
       lines.push(activeTopic ? `Upcoming batches related to **${activeTopic}**:` : 'Here are some of our upcoming live batches:');
@@ -646,7 +654,7 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
     lines.push('• Mock technical interviews with industry mentors');
     lines.push('• Real-time capstone projects & placement guidance');
   } else if (intents.counselor) {
-    lines.push('Our academic counselors are available 24x7 to help you pick the right course, batch timing, and fee plan.');
+    lines.push('Our Academic Advisors are available 24x7 to help you pick the right course, batch timing, and fee plan.');
     lines.push('Drop your phone number and email below for an instant callback, or call +91 955 010 2466.');
   } else if (topicFromMessage) {
     if (hasKeywordMatch && matchingCourses.length) {
@@ -656,7 +664,7 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
         lines.push(`• **${c.title}**${c.duration ? ` (${c.duration})` : ''}${p ? ` — from ${p}` : ''}`);
       });
     } else {
-      lines.push(`We don't see an exact catalog title for **${topicFromMessage}** right now, but our academic counselors can share our closest matching or upcoming customized training options.`);
+      lines.push(`We don't see an exact catalog title for **${topicFromMessage}** right now, but our Academic Advisors can share our closest matching or upcoming customized training options.`);
       if (featuredCourses.length) {
         lines.push('Popular programs learners explore:');
         featuredCourses.slice(0, 3).forEach((c) => {
@@ -665,8 +673,8 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
         });
       }
     }
-    lines.push('Share your phone/email below and a counselor will guide you to the right program.');
-    quickReplies = ['Fees & Discounts', 'Upcoming Cohort', 'Book a Free Demo', 'Talk to a Counselor'];
+    lines.push('Share your phone/email below and an advisor will guide you to the right program.');
+    quickReplies = ['Fees & Discounts', 'Upcoming Cohort', 'Book a Free Demo', 'Talk to a Advisor'];
   } else if (intents.explore) {
     const contextPrefix = resourceTitle
       ? `Since you are reading **${resourceTitle}**, here are related programs from OnlineITGuru:`
@@ -715,7 +723,7 @@ function buildRuleBasedAdvisorResponse({ message, context, intents, leadDecision
   };
 }
 
-function buildSystemPrompt(context, leadDecision, intents) {
+function buildSystemPrompt(context, leadDecision, intents, message = '') {
   const {
     course,
     sections,
@@ -733,11 +741,11 @@ function buildSystemPrompt(context, leadDecision, intents) {
   const contextLines = [
     'You are the OnlineITGuru Learning Consultant inside a live website chat widget.',
     'Goal: Give specific, helpful, conversational answers directly addressing the user\'s exact question using ONLY the verified facts provided below, and convert interested visitors into leads.',
-    'Brand facts: OnlineITGuru provides expert-led live online & self-paced IT training, recorded sessions on the learner portal, real-time projects, certification guidance, 100% job assistance, corporate training, and 24x7 counselor support (+91 955 010 2466, training@onlineitguru.com).',
+    'Brand facts: OnlineITGuru provides expert-led live online & self-paced IT training, recorded sessions on the learner portal, real-time projects, certification guidance, 100% job assistance, corporate training, and 24x7 advisor support (+91 955 010 2466, training@onlineitguru.com).',
     'Rules:',
     '- Reply in 1-2 short lines. Be exact and precise. No paragraphs, no fluff.',
     '- Do NOT fabricate prices, dates, or module names not in the context.',
-    '- NEVER recommend an unrelated course as a match for what the user asked. If no exact match exists, say so in one line and offer a counselor.',
+    '- NEVER recommend an unrelated course as a match for what the user asked. If no exact match exists, say so in one line and offer an advisor.',
     '- FEE RULE: If the user asks about money/fees/price/cost, quote ONLY the Self-Paced price first using exactly: "Today\'s offer — Actual ₹X, Discounted ₹Y". If there is no discount, use "Today\'s offer — Actual ₹X". Do NOT mention Live price unless the user explicitly asks for live / instructor-led / live class fees.',
     '- If the user asks for live fees, reply exactly: "Today\'s offer (Live) — Actual ₹X, Discounted ₹Y".',
     '- After answering, invite the visitor to share name, phone, and email.',
@@ -753,8 +761,18 @@ function buildSystemPrompt(context, leadDecision, intents) {
   }
 
   if (isCoursePagePath(context.pagePath, course?.slug || context.courseSlug)) {
-    contextLines.push('- This chat is on a course page. Set "quickReplies" to exactly ["Self-paced", "Live instructor led"].');
-    contextLines.push('- If the visitor says Self-paced, quote the self-paced offer. If the visitor says Live instructor led, quote the live offer.');
+    if (isCourseModeChip(message)) {
+      contextLines.push(
+        '- This chat is on a course page after a Self-paced / Live instructor led chip. Set "quickReplies" to exactly ["Self-paced", "Live instructor led", "Talk to a Advisor"].'
+      );
+    } else {
+      contextLines.push(
+        '- This chat is on a course page. Set "quickReplies" to exactly ["Self-paced", "Live instructor led"].'
+      );
+    }
+    contextLines.push(
+      '- If the visitor says Self-paced, quote the self-paced offer. If the visitor says Live instructor led, quote the live offer.'
+    );
   }
 
   if (course) {
@@ -796,7 +814,7 @@ function buildSystemPrompt(context, leadDecision, intents) {
     contextLines.push(`\nCATALOG MATCHES FOR "${keyword}":`);
     matchingCourses.slice(0, 4).forEach((c) => {
       contextLines.push(
-        `- ${c.title} (slug: ${c.slug}, duration: ${c.duration || 'N/A'}, selfPacedPrice: ${formatPrice(c.price) || 'Ask counselor'})`
+        `- ${c.title} (slug: ${c.slug}, duration: ${c.duration || 'N/A'}, selfPacedPrice: ${formatPrice(c.price) || 'Ask advisor'})`
       );
     });
   } else if (keyword && !course) {
@@ -807,7 +825,7 @@ function buildSystemPrompt(context, leadDecision, intents) {
     contextLines.push('\nPOPULAR / FEATURED COURSES (general catalog, NOT necessarily matching the user\'s keyword):');
     featuredCourses.slice(0, 4).forEach((c) => {
       contextLines.push(
-        `- ${c.title} (duration: ${c.duration || 'N/A'}, selfPacedPrice: ${formatPrice(c.price) || 'Ask counselor'})`
+        `- ${c.title} (duration: ${c.duration || 'N/A'}, selfPacedPrice: ${formatPrice(c.price) || 'Ask advisor'})`
       );
     });
   }
@@ -868,7 +886,7 @@ function normalizeLlmJson(parsed, context, leadDecision) {
     reply: parsed.reply.trim().split('\n').slice(0, 3).join('\n').slice(0, 280),
     quickReplies: quickReplies.length ? quickReplies : buildCourseQuickReplies(course),
     askForLead,
-    leadPromptTitle: askForLead ? leadPromptTitle || 'Request a free counselor callback' : null,
+    leadPromptTitle: askForLead ? leadPromptTitle || 'Request a free advisor callback' : null,
     detectedCourse: course
       ? { title: course.title, slug: course.slug, livePrice: course.live_price }
       : hasKeywordMatch && matchingCourses[0]
@@ -1145,7 +1163,7 @@ async function chatWithAdvisor(payload, clientKey) {
       detectedCourse: detected,
       mode: 'human_active',
       sessionStatus: 'human_active',
-      assignedAdminName: chatSession.assignedAdminName || 'Counsellor',
+      assignedAdminName: chatSession.assignedAdminName || 'Advisor',
       assignedAdminAvatar: chatSession.assignedAdminAvatar || null,
       visitorMessageId,
       assistantMessageId: null
@@ -1164,7 +1182,7 @@ async function chatWithAdvisor(payload, clientKey) {
   context.courseSlug = payload.courseSlug || context.course?.slug;
   const intents = applyCourseModeChipIntents(payload.message, detectIntents(payload.message));
 
-  // If visitor explicitly asks to talk to a counsellor
+  // If visitor explicitly asks to talk to an advisor
   if (intents.counselor && chatSession) {
     const assigned = await safeQuery(
       chatRepository.autoAssignAvailableAgent(chatSession.id),
@@ -1182,7 +1200,7 @@ async function chatWithAdvisor(payload, clientKey) {
           : null,
         mode: 'human_active',
         sessionStatus: 'human_active',
-        assignedAdminName: assigned.assignedAdminName || 'Counsellor',
+        assignedAdminName: assigned.assignedAdminName || 'Advisor',
         assignedAdminAvatar: assigned.assignedAdminAvatar || null,
         visitorMessageId,
         assistantMessageId: null
@@ -1195,7 +1213,7 @@ async function chatWithAdvisor(payload, clientKey) {
       'markWaitingForAgent'
     );
     const connectingReply =
-      'Connecting you to an academic counsellor now… Please stay on this chat.';
+      'Connecting you to an academic advisor now… Please stay on this chat.';
     const savedMsg = await safeQuery(
       chatRepository.addMessage({
         sessionId: chatSession.id,
@@ -1258,15 +1276,21 @@ async function chatWithAdvisor(payload, clientKey) {
       );
       assistantMessageId = savedAi?.id || null;
     }
-    const availableAgents = await safeQuery(chatRepository.listAvailableAgents(), [], 'listAvailableAgentsForReplies');
-    const coursePageAi =
-      isCoursePagePath(payload.pagePath, payload.courseSlug || context.course?.slug) &&
-      !availableAgents.length &&
-      (chatSession?.status || 'ai_active') !== 'human_active';
+    const onCoursePage = isCoursePagePath(
+      payload.pagePath,
+      payload.courseSlug || context.course?.slug
+    );
+    const isHuman = (chatSession?.status || 'ai_active') === 'human_active';
+    let nextQuickReplies = result.quickReplies;
+    if (onCoursePage && !isHuman) {
+      nextQuickReplies = isCourseModeChip(payload.message)
+        ? COURSE_PAGE_MODE_WITH_ADVISOR_QUICK_REPLIES
+        : COURSE_PAGE_MODE_QUICK_REPLIES;
+    }
 
     return {
       ...result,
-      quickReplies: coursePageAi ? COURSE_PAGE_AI_QUICK_REPLIES : result.quickReplies,
+      quickReplies: nextQuickReplies,
       sessionStatus: chatSession?.status || 'ai_active',
       assignedAdminName: chatSession?.assignedAdminName || null,
       assignedAdminAvatar: chatSession?.assignedAdminAvatar || null,
@@ -1280,11 +1304,11 @@ async function chatWithAdvisor(payload, clientKey) {
     const topicLabel = context.course?.title || context.contextCourseTitle;
     return finalizeResponse({
       reply: topicLabel
-        ? `I'd love to get you the most accurate, personalized details for **${topicLabel}**. Share your phone/email below and our academic counselor will call you right away—or call us at **+91 955 010 2466**.`
-        : 'Our academic counselor can give you a personalized roadmap, exact batch timings, and the best current offer. Share your phone/email below or call **+91 955 010 2466**.',
+        ? `I'd love to get you the most accurate, personalized details for **${topicLabel}**. Share your phone/email below and our Academic Advisor will call you right away—or call us at **+91 955 010 2466**.`
+        : 'Our Academic Advisor can give you a personalized roadmap, exact batch timings, and the best current offer. Share your phone/email below or call **+91 955 010 2466**.',
       quickReplies: buildCourseQuickReplies(context.course),
       askForLead: true,
-      leadPromptTitle: 'Connect with a course counselor',
+      leadPromptTitle: 'Connect with a course advisor',
       detectedCourse: context.course
         ? { title: context.course.title, slug: context.course.slug, livePrice: context.course.live_price }
         : null,
@@ -1322,7 +1346,7 @@ async function chatWithAdvisor(payload, clientKey) {
 
   const systemPrompt =
     env.GEMINI_API_KEY || env.OPENAI_API_KEY
-      ? buildSystemPrompt(context, leadDecision, intents)
+      ? buildSystemPrompt(context, leadDecision, intents, payload.message)
       : null;
 
   // 4. Primary LLM (Gemini) -> Backup LLM (OpenAI) -> DB-grounded rule-based fallback

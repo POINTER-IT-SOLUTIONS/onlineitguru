@@ -7,6 +7,7 @@ const validateRequest = require('../middlewares/validate-request');
 const {
   chatIdParamSchema,
   adminChatListQuerySchema,
+  adminChatSummaryQuerySchema,
   adminChatMessagesQuerySchema,
   adminChatReplySchema
 } = require('../validators/admin-chat.validator');
@@ -16,7 +17,11 @@ const router = express.Router();
 router.use(authenticate);
 router.use(authorize('admin'));
 
-router.get('/summary', adminChatController.getSummary);
+router.get(
+  '/summary',
+  validateRequest(adminChatSummaryQuerySchema, 'query'),
+  adminChatController.getSummary
+);
 router.get('/course-lookup', adminChatController.lookupCourses);
 router.get('/presence', adminChatController.getPresence);
 router.post('/presence', adminChatController.setPresence);

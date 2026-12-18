@@ -41,7 +41,7 @@ export default function HomeContact() {
             <SectionHeader
               badge="Get Started"
               title={<>Ready to Transform <span className="bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">Your Career?</span></>}
-              subtitle="Take the first step towards your dream career. Our counselors are here to guide you."
+              subtitle="Take the first step towards your dream career. our advisors are here to guide you."
               align="left"
             />
 

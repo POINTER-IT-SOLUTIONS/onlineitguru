@@ -79,6 +79,7 @@ export default function LiveChatManagement() {
     const { user } = useAuthStore();
     const [statusFilter, setStatusFilter] = useState<string>("open");
     const [searchQuery, setSearchQuery] = useState("");
+    const [dayFilter, setDayFilter] = useState<string>(""); // empty = all dates
     const [sessions, setSessions] = useState<LiveChatSession[]>([]);
     const [summary, setSummary] = useState<LiveChatSummary | null>(null);
     const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
@@ -103,7 +104,13 @@ export default function LiveChatManagement() {
         async (silent = false) => {
             if (!silent) setIsLoadingList(true);
             try {
-                const res = await fetchAdminChats(statusFilter, searchQuery.trim() || undefined);
+                const res = await fetchAdminChats(
+                    statusFilter,
+                    searchQuery.trim() || undefined,
+                    statusFilter === "closed" ? 100 : 40,
+                    0,
+                    dayFilter || "all"
+                );
                 if (res.success && res.data) {
                     setSessions(res.data.sessions || []);
                     setSummary(res.data.summary || null);
@@ -114,7 +121,7 @@ export default function LiveChatManagement() {
                 if (!silent) setIsLoadingList(false);
             }
         },
-        [statusFilter, searchQuery]
+        [statusFilter, searchQuery, dayFilter]
     );
 
     const loadMessages = useCallback(async (sessionId: string, reset = false) => {
@@ -390,17 +397,43 @@ export default function LiveChatManagement() {
                 <div className="flex items-center gap-3">
                     {summary && (
                         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                            {/^\d{4}-\d{2}-\d{2}$/.test(dayFilter) && (
+                                <span className="px-3 py-1.5 rounded-xl bg-violet-50 text-violet-700 border border-violet-100">
+                                    Chats ({dayFilter}): {summary.dayTotalSessions ?? 0}
+                                </span>
+                            )}
                             <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100">
                                 Open: {summary.openCount}
                             </span>
                             <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100">
                                 Live with Staff: {summary.humanActiveCount}
                             </span>
+                            <span className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+                                Closed{dayFilter ? ` (${dayFilter})` : ""}: {summary.closedCount ?? 0}
+                            </span>
                             <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-100">
                                 Unread: {summary.totalUnread}
                             </span>
                         </div>
                     )}
+                    <div className="flex items-center gap-1.5">
+                        <input
+                            type="date"
+                            value={/^\d{4}-\d{2}-\d{2}$/.test(dayFilter) ? dayFilter : ""}
+                            onChange={(e) => setDayFilter(e.target.value || "")}
+                            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700"
+                            aria-label="Filter closed chats by date"
+                        />
+                        {dayFilter && (
+                            <button
+                                type="button"
+                                onClick={() => setDayFilter("")}
+                                className="h-8 px-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                            >
+                                Clear
+                            </button>
+                        )}
+                    </div>
                     <Button
                         variant="outline"
                         size="sm"
@@ -430,10 +463,10 @@ export default function LiveChatManagement() {
                         </div>
                         <div className="grid grid-cols-2 gap-1">
                             {[
-                                { id: "open", label: "Open" },
-                                { id: "ai_active", label: "AI Active" },
-                                { id: "human_active", label: "With Staff" },
-                                { id: "closed", label: "Closed" },
+                                { id: "open", label: "Open", count: summary?.openCount },
+                                { id: "ai_active", label: "AI Active", count: summary?.aiActiveCount },
+                                { id: "human_active", label: "With Staff", count: summary?.humanActiveCount },
+                                { id: "closed", label: "Closed", count: summary?.closedCount },
                             ].map((tab) => (
                                 <button
                                     key={tab.id}
@@ -446,6 +479,7 @@ export default function LiveChatManagement() {
                                     }`}
                                 >
                                     {tab.label}
+                                    {typeof tab.count === "number" ? ` (${tab.count})` : ""}
                                 </button>
                             ))}
                         </div>
